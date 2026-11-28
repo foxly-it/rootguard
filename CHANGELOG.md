@@ -3,6 +3,24 @@
 All notable changes to RootGuard are documented here, generated from the
 commit history at release time. See [ROADMAP.md](ROADMAP.md) for what's
 still ahead.
+## [1.0.18] - 2026-11-28
+
+### Fixed
+
+- Document CVE-2026-107494 in OpenSSL's QUIC stack ([#839](https://github.com/foxly-it/rootguard/pull/839))
+- Build project data from files, not one huge argument ([#838](https://github.com/foxly-it/rootguard/pull/838))
+- Retry the Pages deploy while the artifact isn't listed yet ([#840](https://github.com/foxly-it/rootguard/pull/840))
+- Pin Debian's krb5, zstd and zlib security updates ([#845](https://github.com/foxly-it/rootguard/pull/845))
+
+### Maintenance
+
+- Bump the npm group ([#832](https://github.com/foxly-it/rootguard/pull/832))
+- Bump the base-images group across 4 directories with 1 update ([#834](https://github.com/foxly-it/rootguard/pull/834))
+- Bump actions/setup-go ([#835](https://github.com/foxly-it/rootguard/pull/835))
+- Refresh drifted package pins ([#837](https://github.com/foxly-it/rootguard/pull/837))
+- Refresh drifted package pins ([#842](https://github.com/foxly-it/rootguard/pull/842))
+- Refresh drifted package pins ([#844](https://github.com/foxly-it/rootguard/pull/844))
+
 ## [1.0.17] - 2026-11-22
 
 ### Documentation
