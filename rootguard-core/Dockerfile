@@ -27,7 +27,7 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags=
 # it. release-alpha.yml's own cosign-installer pin must move with this
 # one - see its identical comment. v3.1.4 (#766): bundles
 # klauspost/compress v1.20.1, fixing CVE-2026-63209.
-FROM ghcr.io/sigstore/cosign/cosign:v3.1.4@sha256:0f06154836d2de34f887a5c273506d52ca43edaa1d9e53e6510fa78a48f69c2d AS cosign
+FROM ghcr.io/sigstore/cosign/cosign:v3.1.6@sha256:7d08ec40d6f6fd9ced81a498c367ee6d4dd90d73218f58a791f78661bdbef769 AS cosign
 
 # #801, 2026-11-10: docker 29.9.3 with compose 5.7.0 (x/net 0.60.0). That
 # clears CVE-2026-78669 and four vulnerabilities govulncheck finds called in
@@ -36,7 +36,7 @@ FROM ghcr.io/sigstore/cosign/cosign:v3.1.4@sha256:0f06154836d2de34f887a5c273506d
 # 1.27.4, which clears CVE-2026-97054 (GO-2026-6859) in both binaries.
 # govulncheck finds nothing in docker; compose keeps x/net 0.60.0, see
 # .trivyignore.yaml. The base now ships git 2.54.1-r0 itself.
-FROM docker:29-cli@sha256:34507eb5069d8be82c95dd3b6987d4250fd5fee49b82e2509b7d7a7030740d6d
+FROM docker:29-cli@sha256:4e60c31615e83523afbb59773b25d055c0da9edcd5f80a4c6a6eebad49de1a25
 
 ARG VERSION=dev
 ARG COMMIT=unknown
