@@ -14,12 +14,12 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags=
 # for the full rationale (39 HIGH findings in the old pin's own binary,
 # plus a real signature-verification-bypass fix in v3.1.3; v3.1.4 for
 # CVE-2026-63209 in klauspost/compress, #766).
-FROM ghcr.io/sigstore/cosign/cosign:v3.1.4@sha256:0f06154836d2de34f887a5c273506d52ca43edaa1d9e53e6510fa78a48f69c2d AS cosign
+FROM ghcr.io/sigstore/cosign/cosign:v3.1.6@sha256:7d08ec40d6f6fd9ced81a498c367ee6d4dd90d73218f58a791f78661bdbef769 AS cosign
 
 # #801, 2026-11-10: same digest bump as rootguard-core/Dockerfile.
 # #822, 2026-11-19: same again, docker 29.10.0 and compose 5.7.1 on Go
 # 1.27.4 for CVE-2026-97054.
-FROM docker:29-cli@sha256:34507eb5069d8be82c95dd3b6987d4250fd5fee49b82e2509b7d7a7030740d6d
+FROM docker:29-cli@sha256:4e60c31615e83523afbb59773b25d055c0da9edcd5f80a4c6a6eebad49de1a25
 
 ARG VERSION=dev
 ARG COMMIT=unknown
