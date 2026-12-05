@@ -114,8 +114,9 @@ RUN apt-get update \
     # command on top of the pinned 3.5.7 library. Every package from the
     # openssl source package (libssl-dev in the builder) is now pinned to
     # the same version so they cannot drift apart again - same reasoning as
-    # bind9-libs below. CVE-2026-124709 (OpenSSL's QUIC server) is unfixed
-    # in every Debian release; see .trivyignore.yaml.
+    # bind9-libs below. The QUIC CVEs that needed .trivyignore.yaml entries
+    # meanwhile (CVE-2026-124709, CVE-2026-107494) are fixed in
+    # 3.5.10-1~deb13u1 (DSA-6682-1, 2026-12-05).
     # Found live, 2026-11-05 (#790): libexpat1 used to be pinned here, and
     # is deliberately gone. Of everything Unbound installs, only
     # unbound-anchor links it (the one -lexpat in Unbound's Makefile.in;
