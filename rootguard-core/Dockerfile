@@ -123,11 +123,18 @@ LABEL org.opencontainers.image.title="RootGuard Core" \
 #     2.54.0-r0; Alpine 3.24 `main` ships 2.54.1-r0 for both
 #     architectures. Pinned the same way. Nothing in RootGuard runs git,
 #     it only comes with the base image.
+#   - 2026-12-05: trivy rates CVE-2026-140044 HIGH for the base's busybox,
+#     busybox-binsh and ssl_client 1.37.0-r31 (one busybox source package);
+#     Alpine 3.24 `main` ships 1.37.0-r32 since 2026-12-01 (secdb). The
+#     advisory itself is about busybox-extras' httpd service, which this
+#     image doesn't have, but busybox is the base's /bin/sh, so it is
+#     upgraded rather than argued away. Pinned the same way.
 RUN apk del openssh-client \
     && apk add --no-cache --upgrade \
         libssl3=3.5.10-r0 libcrypto3=3.5.10-r0 libexpat=2.11.0-r0 brotli-libs=1.2.1-r0 \
         libcurl=8.23.0-r0 \
         git=2.54.1-r0 git-init-template=2.54.1-r0 \
+        busybox=1.37.0-r32 busybox-binsh=1.37.0-r32 ssl_client=1.37.0-r32 \
     && rm -f /usr/local/libexec/docker/cli-plugins/docker-buildx \
     && mkdir -p /var/lib/rootguard/unbound
 
