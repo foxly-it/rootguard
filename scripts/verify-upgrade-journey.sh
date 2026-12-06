@@ -138,9 +138,50 @@ expect_success() {
   echo "   ${step}: success"
 }
 
+offers_update() {
+  [[ "$(jq '[.services[] | select(.update_available)] | length' <<<"$1")" != "0" ]]
+}
+
+# wait_out_rate_limit <status-json> sleeps until the GitHub API limit the
+# status message names has reset, or returns 1 when it names none (or a reset
+# too far away to wait for).
+#
+# Found live 2026-11-20, -27 and -30: Core looks releases up without a token,
+# 60 requests an hour per IP, and GitHub-hosted runners share their IPs with
+# whoever else ran there that hour. Only this first check depends on the
+# lookup - the installed Core knows no newer release than its own pins - so
+# it failed the journey on someone else's traffic. The message says until
+# when ("rate limit reached until 16:54 UTC"), which is what an operator
+# would wait for too. The reset only has minute precision and Core doesn't
+# retry a failed lookup within a minute, hence the 90 s on top.
+wait_out_rate_limit() {
+  local until now reset pause
+  until="$(grep -oE 'rate limit reached until [0-9]{2}:[0-9]{2} UTC' <<<"$1" | head -1 | grep -oE '[0-9]{2}:[0-9]{2}' || true)"
+  if [[ -z "${until}" ]]; then
+    return 1
+  fi
+  now="$(date -u +%s)"
+  reset="$(date -u -d "${until}" +%s)"
+  if (( reset < now - 3600 )); then
+    reset=$((reset + 86400))
+  fi
+  pause=$((reset - now + 90))
+  if (( pause > 3900 )); then
+    return 1
+  fi
+  if (( pause < 90 )); then
+    pause=90
+  fi
+  echo "   GitHub's API limit for this runner's shared IP is used up until ${until} UTC; checking again in $((pause / 60)) min"
+  sleep "${pause}"
+}
+
 echo "== Core and WebApp through the control-plane updater"
 status="$(run_and_settle /api/control-plane-updates /api/control-plane-updates/check "${checked_marker}")"
-if [[ "$(jq '[.services[] | select(.update_available)] | length' <<<"${status}")" == "0" ]]; then
+if ! offers_update "${status}" && wait_out_rate_limit "${status}"; then
+  status="$(run_and_settle /api/control-plane-updates /api/control-plane-updates/check "${checked_marker}")"
+fi
+if ! offers_update "${status}"; then
   echo "${from_version} was not offered a control-plane update to ${to_version}:" >&2
   jq . <<<"${status}" >&2
   exit 1

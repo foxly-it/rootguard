@@ -69,7 +69,10 @@ jobs:
     name: Upgrade ${{ matrix.from }} to latest, Linux ${{ matrix.arch }}
     needs: plan
     if: needs.plan.outputs.matrix != '[]'
-    timeout-minutes: 40
+    # A journey takes about 3 minutes. The rest is room for waiting out
+    # GitHub's API limit on the runner's shared IP, up to 65 minutes (see
+    # wait_out_rate_limit in the script).
+    timeout-minutes: 80
     strategy:
       fail-fast: false
       matrix:

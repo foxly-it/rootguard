@@ -22,7 +22,7 @@ RUN apt-get update \
         curl=8.14.1-2+deb13u7 \
         libevent-dev=2.1.13-stable-1~deb13u1 \
         libexpat1-dev=2.9.0-1~deb13u1 \
-        libssl-dev=3.5.9-1~deb13u1 \
+        libssl-dev=3.5.10-1~deb13u1 \
         pkg-config=1.8.1-4 \
     && rm -rf /var/lib/apt/lists/*
 
@@ -92,9 +92,9 @@ RUN apt-get update \
         libkrb5-3=1.21.3-5+deb13u2 \
         libkrb5support0=1.21.3-5+deb13u2 \
         libpcre2-8-0=10.46-1~deb13u3 \
-        libssl3t64=3.5.9-1~deb13u1 \
-        openssl=3.5.9-1~deb13u1 \
-        openssl-provider-legacy=3.5.9-1~deb13u1 \
+        libssl3t64=3.5.10-1~deb13u1 \
+        openssl=3.5.10-1~deb13u1 \
+        openssl-provider-legacy=3.5.10-1~deb13u1 \
     # Found live, 2026-11-28: trixie-security fixed all 14 krb5 CVEs that
     # .trivyignore.yaml carried since #801/#816 (1.21.3-5+deb13u2), and the
     # same full scan of the 1.0.17 image showed two more fixes the published
@@ -114,8 +114,9 @@ RUN apt-get update \
     # command on top of the pinned 3.5.7 library. Every package from the
     # openssl source package (libssl-dev in the builder) is now pinned to
     # the same version so they cannot drift apart again - same reasoning as
-    # bind9-libs below. CVE-2026-124709 (OpenSSL's QUIC server) is unfixed
-    # in every Debian release; see .trivyignore.yaml.
+    # bind9-libs below. The QUIC CVEs that needed .trivyignore.yaml entries
+    # meanwhile (CVE-2026-124709, CVE-2026-107494) are fixed in
+    # 3.5.10-1~deb13u1 (DSA-6682-1, 2026-12-05).
     # Found live, 2026-11-05 (#790): libexpat1 used to be pinned here, and
     # is deliberately gone. Of everything Unbound installs, only
     # unbound-anchor links it (the one -lexpat in Unbound's Makefile.in;
