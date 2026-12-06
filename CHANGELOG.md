@@ -3,6 +3,27 @@
 All notable changes to RootGuard are documented here, generated from the
 commit history at release time. See [ROADMAP.md](ROADMAP.md) for what's
 still ahead.
+## [1.0.19] - 2026-12-06
+
+### Fixed
+
+- Wait out GitHub's API limit in the upgrade journey ([#849](https://github.com/foxly-it/rootguard/pull/849))
+- Pin busybox fixes, drop the fixed OpenSSL QUIC entries ([#857](https://github.com/foxly-it/rootguard/pull/857))
+- Bump x/crypto, drop the Go exceptions that match nothing ([#858](https://github.com/foxly-it/rootguard/pull/858))
+
+### Maintenance
+
+- Bump the base-images group across 4 directories with 5 updates ([#847](https://github.com/foxly-it/rootguard/pull/847))
+- Bump the npm group ([#846](https://github.com/foxly-it/rootguard/pull/846))
+- Bump sigstore/cosign-installer ([#848](https://github.com/foxly-it/rootguard/pull/848))
+- Refresh drifted package pins ([#850](https://github.com/foxly-it/rootguard/pull/850))
+- Bump cross-spawn in /rootguard-webapp/frontend ([#851](https://github.com/foxly-it/rootguard/pull/851))
+- Refresh drifted package pins ([#855](https://github.com/foxly-it/rootguard/pull/855))
+- Refresh drifted package pins ([#856](https://github.com/foxly-it/rootguard/pull/856))
+- Bump minimatch in /rootguard-webapp/frontend ([#853](https://github.com/foxly-it/rootguard/pull/853))
+- Pin AdGuard Home v1.0.1, beta channel to v1.1.0-b.1 ([#859](https://github.com/foxly-it/rootguard/pull/859))
+- Bump @testing-library/jest-dom ([#833](https://github.com/foxly-it/rootguard/pull/833))
+
 ## [1.0.18] - 2026-11-28
 
 ### Fixed
