@@ -123,7 +123,7 @@ func checkBlockpageHealthyAt(ctx context.Context, url string) error {
 // AdGuard release can reach an existing installation from - see
 // docs/release-process.md. Has to match the pins in compose.release.yaml and
 // .env.release.example.
-const adguardReleaseImage = "adguard/adguardhome:v1.0.0@sha256:f00a586f0d1caa74f149340bfb225014960310488ffa838406b89256900a96c2"
+const adguardReleaseImage = "adguard/adguardhome:v1.0.1@sha256:53ab56791bd418ba6675f8a57ff48e4c24333cfe01dd522af9373d33527ce54d"
 
 func adguardUpdateImage() string {
 	return updater.NewerPinnedImage(envOrDefault("ROOTGUARD_ADGUARD_UPDATE_IMAGE", "adguard/adguardhome:latest"), adguardReleaseImage)
