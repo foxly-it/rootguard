@@ -13,7 +13,15 @@ import (
 	"time"
 )
 
-const attestationCacheTTL = 10 * time.Minute
+const (
+	attestationCacheTTL = 10 * time.Minute
+	// attestationUnavailableTTL is deliberately short: "unavailable" says
+	// nothing about the image, only that GHCR/Sigstore couldn't be reached
+	// in time, so it must not hold off a retry for the full
+	// attestationCacheTTL. Still cached at all so a dashboard polling
+	// through an outage doesn't start a fresh 20s cosign run per request.
+	attestationUnavailableTTL = time.Minute
+)
 
 type attestationPolicy struct {
 	imagePrefix string
@@ -108,10 +116,27 @@ func RequireAttestation(ctx context.Context, service, image string) error {
 		return fmt.Errorf("release attestation for %s (%s): %w", service, image, err)
 	}
 	status, _ := verifyReleaseAttestation(ctx, service, image)
+	// One fresh attempt when the first answer was only "unavailable" -
+	// found live in the 1.0.19 upgrade journey (2026-12-06): one cosign
+	// run hung on the Sigstore round-trip on amd64 while the identical
+	// check took 4s on arm64. The first answer may also be a dashboard
+	// check's cached "unavailable", so the entry is dropped first to make
+	// sure cosign really runs again. Still fails closed: only "verified"
+	// activates, and "missing"/"failed" are never retried.
+	if status == "unavailable" && ctx.Err() == nil {
+		forgetAttestation(image)
+		status, _ = verifyReleaseAttestation(ctx, service, image)
+	}
 	if status == "verified" {
 		return nil
 	}
 	return fmt.Errorf("release attestation for %s (%s) is %s, refusing to activate", service, image, status)
+}
+
+func forgetAttestation(image string) {
+	attestationCache.Lock()
+	delete(attestationCache.items, image)
+	attestationCache.Unlock()
 }
 
 // dialProxy is swapped out in tests so
@@ -237,9 +262,26 @@ func verifyReleaseAttestationWith(ctx context.Context, service, image string, ru
 		image,
 	)
 	status := classifyAttestationResult(output, err)
+	// Found live in the 1.0.19 upgrade journey (2026-12-06): a cosign
+	// killed by checkCtx's deadline comes back from exec.CommandContext as
+	// a plain exit error ("signal: killed"), never as
+	// context.DeadlineExceeded, so classifyAttestationResult's own context
+	// check never matched and a slow Sigstore round-trip was reported as
+	// "failed" - read as a bad signature - and cached as such for
+	// attestationCacheTTL. The same happened whenever the dashboard request
+	// that started the check went away (CheckStackAttestations runs on the
+	// request's context). A check its context cut short reached no verdict
+	// about the image at all, whatever cosign printed before dying.
+	if status != "verified" && checkCtx.Err() != nil {
+		status = "unavailable"
+	}
+	ttl := attestationCacheTTL
+	if status == "unavailable" {
+		ttl = attestationUnavailableTTL
+	}
 	checkedAt := now().UTC().Format(time.RFC3339)
 	attestationCache.Lock()
-	attestationCache.items[image] = attestationResult{status: status, checkedAt: checkedAt, expires: now().Add(attestationCacheTTL)}
+	attestationCache.items[image] = attestationResult{status: status, checkedAt: checkedAt, expires: now().Add(ttl)}
 	attestationCache.Unlock()
 	return status, checkedAt
 }

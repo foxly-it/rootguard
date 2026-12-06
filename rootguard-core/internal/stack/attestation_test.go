@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os/exec"
 	"strings"
 	"testing"
 	"time"
@@ -167,6 +168,157 @@ func TestClassifyAttestationResult(t *testing.T) {
 		if actual := classifyAttestationResult([]byte(test.output), test.err); actual != test.expected {
 			t.Fatalf("expected %s, got %s", test.expected, actual)
 		}
+	}
+}
+
+// TestReleaseAttestationTimeoutIsUnavailableNotFailed is the regression
+// test for the 1.0.19 upgrade journey (2026-12-06): exec.CommandContext
+// reports a process its context killed as a plain exit error ("signal:
+// killed"), never as context.DeadlineExceeded, so the
+// {"", context.DeadlineExceeded, "unavailable"} case above never occurs
+// with the real runner, and a cosign that hung past its deadline was
+// reported as "failed". Runs a real subprocess so that exec behavior
+// itself is what's under test, not a fake's idea of it.
+func TestReleaseAttestationTimeoutIsUnavailableNotFailed(t *testing.T) {
+	sleep, err := exec.LookPath("sleep")
+	if err != nil {
+		t.Skip("no sleep binary on this platform")
+	}
+	resetAttestationCache()
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+	run := func(runCtx context.Context, _ string, _ ...string) ([]byte, error) {
+		return exec.CommandContext(runCtx, sleep, "10").CombinedOutput()
+	}
+	status, _ := verifyReleaseAttestationWith(ctx, "unbound", "ghcr.io/foxly-it/rootguard-unbound@sha256:abc", run, time.Now)
+	if status != "unavailable" {
+		t.Fatalf("a check its context cut short must be unavailable, got %s", status)
+	}
+}
+
+// TestReleaseAttestationCancelledCheckIsUnavailable covers the dashboard
+// side of the same bug: CheckStackAttestations runs on the HTTP
+// request's context, so a browser leaving the page mid-check killed
+// cosign and cached "failed" for the image, which RequireAttestation
+// then read back for the next ten minutes.
+func TestReleaseAttestationCancelledCheckIsUnavailable(t *testing.T) {
+	resetAttestationCache()
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	run := func(context.Context, string, ...string) ([]byte, error) {
+		return []byte("Error: getting signer: partial"), errors.New("signal: killed")
+	}
+	status, _ := verifyReleaseAttestationWith(ctx, "core", "ghcr.io/foxly-it/rootguard-core@sha256:abc", run, time.Now)
+	if status != "unavailable" {
+		t.Fatalf("a cancelled check must be unavailable, got %s", status)
+	}
+}
+
+func TestReleaseAttestationUnavailableExpiresSoonerThanVerdicts(t *testing.T) {
+	start := time.Unix(10, 0)
+	for _, test := range []struct {
+		output   string
+		expected string
+		calls    int
+	}{
+		{"net/http: TLS handshake timeout", "unavailable", 2},
+		{"certificate identity mismatch", "failed", 1},
+	} {
+		resetAttestationCache()
+		calls := 0
+		run := func(context.Context, string, ...string) ([]byte, error) {
+			calls++
+			return []byte(test.output), errors.New("exit status 1")
+		}
+		image := "ghcr.io/foxly-it/rootguard-blockpage@sha256:abc"
+		for _, offset := range []time.Duration{0, 30 * time.Second, 2 * time.Minute} {
+			at := start.Add(offset)
+			status, _ := verifyReleaseAttestationWith(context.Background(), "blockpage", image, run, func() time.Time { return at })
+			if status != test.expected {
+				t.Fatalf("%s: expected %s, got %s", test.output, test.expected, status)
+			}
+		}
+		if calls != test.calls {
+			t.Fatalf("%s: expected %d cosign runs over 2 minutes, got %d", test.expected, test.calls, calls)
+		}
+	}
+}
+
+func TestRequireAttestationRetriesOnlyUnavailableOnce(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+	t.Setenv("ROOTGUARD_ATTESTATION_PROXY_URL", server.URL)
+	original := attestationRun
+	defer func() { attestationRun = original }()
+	image := "ghcr.io/foxly-it/rootguard-unbound:1.0.19@sha256:abc"
+	unavailable := func() ([]byte, error) {
+		return []byte("Get \"https://tuf-repo-cdn.sigstore.dev\": net/http: TLS handshake timeout"), errors.New("exit status 1")
+	}
+	failed := func() ([]byte, error) { return []byte("certificate identity mismatch"), errors.New("exit status 1") }
+	verified := func() ([]byte, error) { return nil, nil }
+
+	for _, test := range []struct {
+		name    string
+		answers []func() ([]byte, error)
+		calls   int
+		errPart string
+	}{
+		{"unavailable then verified activates", []func() ([]byte, error){unavailable, verified}, 2, ""},
+		{"unavailable twice refuses", []func() ([]byte, error){unavailable, unavailable}, 2, "is unavailable"},
+		{"failed is never retried", []func() ([]byte, error){failed, verified}, 1, "is failed"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			resetAttestationCache()
+			calls := 0
+			attestationRun = func(context.Context, string, ...string) ([]byte, error) {
+				answer := test.answers[calls]
+				calls++
+				return answer()
+			}
+			err := RequireAttestation(context.Background(), "unbound", image)
+			if calls != test.calls {
+				t.Fatalf("expected %d cosign runs, got %d", test.calls, calls)
+			}
+			if test.errPart == "" {
+				if err != nil {
+					t.Fatalf("expected activation, got %v", err)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), test.errPart) {
+				t.Fatalf("expected an error containing %q, got %v", test.errPart, err)
+			}
+		})
+	}
+}
+
+// TestRequireAttestationRetryBypassesCachedUnavailable: the first answer
+// RequireAttestation sees can be a dashboard check's cached
+// "unavailable" from seconds earlier, so the retry must actually run
+// cosign again instead of reading the same cache entry back.
+func TestRequireAttestationRetryBypassesCachedUnavailable(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+	t.Setenv("ROOTGUARD_ATTESTATION_PROXY_URL", server.URL)
+	resetAttestationCache()
+	image := "ghcr.io/foxly-it/rootguard-core@sha256:abc"
+	attestationCache.Lock()
+	attestationCache.items[image] = attestationResult{status: "unavailable", expires: time.Now().Add(time.Minute)}
+	attestationCache.Unlock()
+	original := attestationRun
+	defer func() { attestationRun = original }()
+	calls := 0
+	attestationRun = func(context.Context, string, ...string) ([]byte, error) { calls++; return nil, nil }
+
+	if err := RequireAttestation(context.Background(), "core", image); err != nil {
+		t.Fatalf("expected the fresh retry to verify, got %v", err)
+	}
+	if calls != 1 {
+		t.Fatalf("expected exactly one fresh cosign run, got %d", calls)
 	}
 }
 
