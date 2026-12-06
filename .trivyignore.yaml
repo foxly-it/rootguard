@@ -1,18 +1,7 @@
 vulnerabilities:
-  - id: GO-2026-5932
-    paths:
-      - "rootguard-core/go.mod"
-    expired_at: 2026-12-31
-    statement: >-
-      RootGuard uses x/crypto through age but does not import the affected,
-      unmaintained openpgp package. govulncheck and the complete Go dependency
-      graph confirm that no vulnerable code is reachable. Rechecked 2026-11-06
-      (#785): neither age v1.3.2 nor any RootGuard module imports it, and
-      govulncheck reports it for the required module only. The fix sits in an
-      untagged x/crypto commit (v0.58.1-0.20261009181718-2f1f834330b2); the
-      newest release is still v0.58.0. Bump to the first tagged release after
-      that and drop this entry, rather than pinning a backup-encryption
-      dependency to an untagged commit for code that never runs.
+  # GO-2026-5932 (x/crypto's openpgp) went on 2026-12-06: x/crypto v0.59.0
+  # was the first tagged release with the fix, and rootguard-core now
+  # requires v0.60.0.
 
   # Bundled upstream Go binaries in Core/Updater (docker CLI, its compose
   # plugin, cosign): RootGuard can't rebuild them, so findings in their Go
@@ -36,89 +25,34 @@ vulnerabilities:
   # Rechecked 2026-11-19 (#822): the docker:29-cli digest bump brings docker
   # 29.10.0 and compose 5.7.1, both on Go 1.27.4, so CVE-2026-97054 needs no
   # entry for them. cosign v3.1.4 is still the newest release.
-  - id: CVE-2026-97054
-    purls:
-      - "pkg:golang/stdlib@v1.27.1"
-    paths:
-      - "usr/local/bin/cosign"
-    expired_at: 2026-12-31
-    statement: >-
-      Server side only: an HTTP/1 server whose handler reads a body behind
-      MaxBytesReader while it writes headers can crash on a header race
-      (GO-2026-6859, fixed in Go 1.27.4). cosign's binary links net/http's
-      server code, but RootGuard only ever runs `cosign verify-attestation`
-      (rootguard-core/internal/stack/attestation.go,
-      rootguard-updater/attestation.go), which opens no listener - see the
-      comment above.
-  - id: CVE-2026-111943
-    purls:
-      - "pkg:golang/stdlib@v1.27.1"
-    paths:
-      - "usr/local/bin/cosign"
-    expired_at: 2026-12-31
-    statement: >-
-      Go 1.26.10/1.27.3 add a denylist of compromised intermediate CAs to
-      crypto/x509's Certificate.Verify (GO-2026-6809). cosign's trust in an
-      attestation comes from Sigstore's TUF-signed root and
-      signature/transparency-log verification, not from the TLS server
-      certificate: a man-in-the-middle with a mis-issued certificate could
-      withhold data, making verification fail closed, but not forge an
-      attestation.
-  - id: CVE-2026-78667
-    purls:
-      - "pkg:golang/stdlib@v1.27.1"
-    paths:
-      - "usr/local/bin/cosign"
-    expired_at: 2026-12-31
-    statement: >-
-      Server side only: a crafted Range header makes net/http's FileServer,
-      ServeContent and ServeFile burn CPU. cosign is a short-lived client and
-      serves nothing - see the comment above.
-  - id: CVE-2026-97031
-    purls:
-      - "pkg:golang/stdlib@v1.27.1"
-    paths:
-      - "usr/local/bin/cosign"
-    expired_at: 2026-12-31
-    statement: >-
-      Server side only: a client's malformed ECH extensions exhaust a
-      crypto/tls server's memory. cosign only dials out and never accepts a
-      TLS connection - see the comment above.
-  # Found live, 2026-10-14 (#709): HTTP/2 DoS via excessive SETTINGS frames,
-  # both in x/net/http2 and Go's bundled net/http copy. Unlike the two above
-  # this one also affects clients, hence the two separate reasonings below.
-  - id: CVE-2026-78669
-    purls:
-      - "pkg:golang/stdlib@v1.27.1"
-    paths:
-      - "usr/local/bin/cosign"
-    expired_at: 2026-12-31
-    statement: >-
-      A malicious HTTP/2 peer can burn a client's CPU, so this does reach
-      cosign, but only from the allowlisted hosts above, behind their TLS
-      certificates. The worst case is a check that runs into its 20 s timeout
-      and fails closed - see the comment above.
+  #
+  # Rechecked 2026-12-06 with trivy 0.73.0 and --show-suppressed against
+  # main's Updater image: cosign v3.1.6 (#847) builds with Go 1.27.4 and
+  # ships x/net 0.62.0, so the five cosign stdlib entries (CVE-2026-97054,
+  # CVE-2026-111943, CVE-2026-78667, CVE-2026-97031, CVE-2026-78669) and the
+  # cosign half of CVE-2026-78661 matched nothing any more and are gone.
+
   # Found live, 2026-11-09 (#801): GO-2026-6860, quadratic text coalescing in
-  # x/net/html's parser, fixed in x/net 0.62.0. compose 5.7.0 has 0.60.0 and
-  # cosign v3.1.4 0.61.0, both the newest releases. Neither binary links
-  # golang.org/x/net/html at all: `go tool nm` finds no symbol of the package
-  # in either, and govulncheck's binary mode doesn't report it as called.
-  # The docker:29-cli bump in the same PR retired the compose entry for
-  # CVE-2026-78669 (compose 5.7.0 ships x/net 0.60.0). Rechecked 2026-11-19
-  # (#822): compose 5.7.1 still ships x/net 0.60.0, and govulncheck again
-  # reports the html package only as required, not as imported.
+  # x/net/html's parser, fixed in x/net 0.62.0. compose 5.7.0 has 0.60.0.
+  # The binary doesn't link golang.org/x/net/html at all: `go tool nm` finds
+  # no symbol of the package, and govulncheck's binary mode doesn't report it
+  # as called. Rechecked 2026-11-19 (#822) for compose 5.7.1, and 2026-12-06
+  # for compose 5.8.0 (docker:29-cli digest from #847, still the newest
+  # 29-cli build): still x/net 0.60.0, and `go tool nm` on the binary taken
+  # from main's Updater image lists 0 symbols of x/net/html or
+  # x/net/html/atom, against 203 of x/net/http2 as a check that the search
+  # works. compose 5.8.1 is released, but no docker:29-cli build ships it
+  # yet; a digest bump with x/net >= 0.62.0 retires this entry.
   - id: CVE-2026-78661
     purls:
       - "pkg:golang/golang.org/x/net@v0.60.0"
-      - "pkg:golang/golang.org/x/net@v0.61.0"
     paths:
       - "usr/local/libexec/docker/cli-plugins/docker-compose"
-      - "usr/local/bin/cosign"
-    expired_at: 2026-12-31
+    expired_at: 2027-01-31
     statement: >-
-      Only html.Parse and its variants can trigger this, and neither compose
-      nor cosign contains the html package: it sits in their module list but
-      is not linked into either binary - see the comment above.
+      Only html.Parse and its variants can trigger this, and compose doesn't
+      contain the html package: it sits in its module list but is not linked
+      into the binary - see the comment above.
 
   # Found in review, round 14: Unbound's debian:13-slim-based image
   # wasn't scanned by any CI job at all until this round's own
