@@ -3,7 +3,7 @@ module github.com/foxly-it/rootguard-core
 go 1.26.11
 
 require (
-	filippo.io/age v1.3.2
+	filippo.io/age v1.4.0
 	golang.org/x/mod v0.43.0
 )
 
