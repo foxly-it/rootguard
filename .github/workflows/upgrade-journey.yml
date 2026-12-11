@@ -85,9 +85,7 @@ jobs:
           persist-credentials: false
 
       - name: Install DNS test client
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes dnsutils
+        run: ./scripts/ci/apt-install.sh dnsutils
 
       # See verification-common.sh's comment on verify_dns.
       - name: Start local DNSSEC test authority

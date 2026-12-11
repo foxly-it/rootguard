@@ -5,7 +5,7 @@
 # cosign below and to rootguard-unbound/rootguard-blockpage's base images.
 # Compiles natively on the build host, cross-compiled for the target
 # platform, instead of under QEMU for arm64 (#736).
-FROM --platform=$BUILDPLATFORM golang:1.26-alpine@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab AS builder
+FROM --platform=$BUILDPLATFORM golang:1.26-alpine@sha256:d8fb4fff81351d1107e8cf6e1e542e556dcb78bb55e70631c65813e4a4e685dd AS builder
 ARG TARGETOS TARGETARCH
 
 WORKDIR /src
@@ -36,10 +36,12 @@ FROM ghcr.io/sigstore/cosign/cosign:v3.1.6@sha256:7d08ec40d6f6fd9ced81a498c367ee
 # 1.27.4, which clears CVE-2026-97054 (GO-2026-6859) in both binaries.
 # govulncheck finds nothing in docker; compose keeps x/net 0.60.0, see
 # .trivyignore.yaml. The base now ships git 2.54.1-r0 itself.
-# 2026-12-11: still docker 29.10.1, rebuilt on Alpine 3.25 with compose
-# 5.8.1, whose klauspost/compress 1.20.5 clears CVE-2026-116591. No build
-# on Alpine 3.24 ships that compose. 29.10.2 was one day old.
-FROM docker:29-cli@sha256:960ff7847fdf81be967b26b92fb38d89a2c887452d9c4e235e82b39737183967
+# 2026-12-11: docker 29.10.2, built with Go 1.27.5 (CVE-2026-97044, -97047,
+# -97048, -97049, -97050, -97053), and compose 5.8.1, whose
+# klauspost/compress 1.20.5 clears CVE-2026-116591. compose and cosign still
+# use Go 1.27.4. Only builds on Alpine 3.25 ship that compose, so the base
+# moves from 3.24.
+FROM docker:29-cli@sha256:eade43d42d61395f3378ab33afb671f8f31cdc1429a525341911346348173c35
 
 ARG VERSION=dev
 ARG COMMIT=unknown

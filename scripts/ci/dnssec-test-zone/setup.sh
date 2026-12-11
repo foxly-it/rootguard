@@ -71,29 +71,14 @@ zone="rgtest-ci.internal."
 split_zone="rgtest-split.internal."
 nsd_port="8053"
 out_dir="${DNSSEC_TEST_ZONE_DIR:-/tmp/rootguard-ci-dnssec-test}"
+# Resolved before the cd below, callers pass a relative path.
+ci_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 
 mkdir -p "$out_dir"
 cd "$out_dir"
 
 if ! command -v nsd >/dev/null 2>&1 || ! command -v ldns-signzone >/dev/null 2>&1; then
-  # Found live, 2026-12-09: apt-get update reported success, yet the
-  # install right after it failed with "Unable to locate package nsd" -
-  # the runner's mirror had served an incomplete index, and the next
-  # scheduled run was fine again. The install decides whether the index
-  # was usable, so a failed attempt drops the downloaded lists (apt would
-  # otherwise keep the same ones as unchanged) and starts over.
-  for attempt in 1 2 3; do
-    if sudo apt-get update -qq && sudo apt-get install -y -qq nsd ldnsutils; then
-      break
-    fi
-    if [[ "$attempt" == 3 ]]; then
-      echo "::error::Could not install nsd and ldnsutils after ${attempt} attempts" >&2
-      exit 1
-    fi
-    echo "::warning::Installing nsd and ldnsutils failed (attempt ${attempt}/3), retrying with fresh package lists" >&2
-    sudo rm -rf /var/lib/apt/lists
-    sleep $((attempt * 15))
-  done
+  "${ci_dir}/apt-install.sh" nsd ldnsutils
 fi
 
 cat >zone.txt <<EOF

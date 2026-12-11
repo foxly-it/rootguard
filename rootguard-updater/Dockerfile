@@ -2,7 +2,7 @@
 # identical comment for why.
 # Compiles natively on the build host, cross-compiled for the target
 # platform, instead of under QEMU for arm64 (#736).
-FROM --platform=$BUILDPLATFORM golang:1.26-alpine@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab AS builder
+FROM --platform=$BUILDPLATFORM golang:1.26-alpine@sha256:d8fb4fff81351d1107e8cf6e1e542e556dcb78bb55e70631c65813e4a4e685dd AS builder
 ARG TARGETOS TARGETARCH
 
 WORKDIR /src
@@ -19,9 +19,9 @@ FROM ghcr.io/sigstore/cosign/cosign:v3.1.6@sha256:7d08ec40d6f6fd9ced81a498c367ee
 # #801, 2026-11-10: same digest bump as rootguard-core/Dockerfile.
 # #822, 2026-11-19: same again, docker 29.10.0 and compose 5.7.1 on Go
 # 1.27.4 for CVE-2026-97054.
-# 2026-12-11: same again, compose 5.8.1 on Alpine 3.25 for
-# CVE-2026-116591.
-FROM docker:29-cli@sha256:960ff7847fdf81be967b26b92fb38d89a2c887452d9c4e235e82b39737183967
+# 2026-12-11: same again, docker 29.10.2 on Go 1.27.5 and compose 5.8.1 on
+# Alpine 3.25 for CVE-2026-116591.
+FROM docker:29-cli@sha256:eade43d42d61395f3378ab33afb671f8f31cdc1429a525341911346348173c35
 
 ARG VERSION=dev
 ARG COMMIT=unknown
