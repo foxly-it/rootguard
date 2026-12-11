@@ -36,7 +36,10 @@ FROM ghcr.io/sigstore/cosign/cosign:v3.1.6@sha256:7d08ec40d6f6fd9ced81a498c367ee
 # 1.27.4, which clears CVE-2026-97054 (GO-2026-6859) in both binaries.
 # govulncheck finds nothing in docker; compose keeps x/net 0.60.0, see
 # .trivyignore.yaml. The base now ships git 2.54.1-r0 itself.
-FROM docker:29-cli@sha256:4e60c31615e83523afbb59773b25d055c0da9edcd5f80a4c6a6eebad49de1a25
+# 2026-12-11: still docker 29.10.1, rebuilt on Alpine 3.25 with compose
+# 5.8.1, whose klauspost/compress 1.20.5 clears CVE-2026-116591. No build
+# on Alpine 3.24 ships that compose. 29.10.2 was one day old.
+FROM docker:29-cli@sha256:960ff7847fdf81be967b26b92fb38d89a2c887452d9c4e235e82b39737183967
 
 ARG VERSION=dev
 ARG COMMIT=unknown
@@ -129,12 +132,17 @@ LABEL org.opencontainers.image.title="RootGuard Core" \
 #     advisory itself is about busybox-extras' httpd service, which this
 #     image doesn't have, but busybox is the base's /bin/sh, so it is
 #     upgraded rather than argued away. Pinned the same way.
+#   - 2026-12-11: the digest bump above moves the base from Alpine 3.24 to
+#     3.25, which ships every package pinned here at exactly the pinned
+#     build (confirmed against the 3.25 `main` index for x86_64 and
+#     aarch64). git and busybox have new version numbers there. The pins
+#     stay: they are what the pin bot watches between digest bumps.
 RUN apk del openssh-client \
     && apk add --no-cache --upgrade \
         libssl3=3.5.10-r0 libcrypto3=3.5.10-r0 libexpat=2.11.0-r0 brotli-libs=1.2.1-r0 \
         libcurl=8.23.0-r0 \
-        git=2.54.1-r0 git-init-template=2.54.1-r0 \
-        busybox=1.37.0-r32 busybox-binsh=1.37.0-r32 ssl_client=1.37.0-r32 \
+        git=2.56.1-r0 git-init-template=2.56.1-r0 \
+        busybox=1.38.0-r9 busybox-binsh=1.38.0-r9 ssl_client=1.38.0-r9 \
     && rm -f /usr/local/libexec/docker/cli-plugins/docker-buildx \
     && mkdir -p /var/lib/rootguard/unbound
 

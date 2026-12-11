@@ -19,7 +19,9 @@ FROM ghcr.io/sigstore/cosign/cosign:v3.1.6@sha256:7d08ec40d6f6fd9ced81a498c367ee
 # #801, 2026-11-10: same digest bump as rootguard-core/Dockerfile.
 # #822, 2026-11-19: same again, docker 29.10.0 and compose 5.7.1 on Go
 # 1.27.4 for CVE-2026-97054.
-FROM docker:29-cli@sha256:4e60c31615e83523afbb59773b25d055c0da9edcd5f80a4c6a6eebad49de1a25
+# 2026-12-11: same again, compose 5.8.1 on Alpine 3.25 for
+# CVE-2026-116591.
+FROM docker:29-cli@sha256:960ff7847fdf81be967b26b92fb38d89a2c887452d9c4e235e82b39737183967
 
 ARG VERSION=dev
 ARG COMMIT=unknown
@@ -57,8 +59,8 @@ RUN apk del openssh-client \
     && apk add --no-cache --upgrade \
         libssl3=3.5.10-r0 libcrypto3=3.5.10-r0 libexpat=2.11.0-r0 brotli-libs=1.2.1-r0 \
         libcurl=8.23.0-r0 \
-        git=2.54.1-r0 git-init-template=2.54.1-r0 \
-        busybox=1.37.0-r32 busybox-binsh=1.37.0-r32 ssl_client=1.37.0-r32 \
+        git=2.56.1-r0 git-init-template=2.56.1-r0 \
+        busybox=1.38.0-r9 busybox-binsh=1.38.0-r9 ssl_client=1.38.0-r9 \
     && rm -f /usr/local/libexec/docker/cli-plugins/docker-buildx
 
 COPY --from=builder /rootguard-updater /usr/local/bin/rootguard-updater
