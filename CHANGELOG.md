@@ -3,6 +3,19 @@
 All notable changes to RootGuard are documented here, generated from the
 commit history at release time. See [ROADMAP.md](ROADMAP.md) for what's
 still ahead.
+## [1.0.20] - 2026-12-12
+
+### Fixed
+
+- Go 1.26.12, glibc and klauspost/compress fixes, robust apt install in CI ([#865](https://github.com/foxly-it/rootguard/pull/865))
+- Treat a timed-out attestation check as unavailable, retry once ([#860](https://github.com/foxly-it/rootguard/pull/860))
+
+### Maintenance
+
+- Bump filippo.io/age ([#861](https://github.com/foxly-it/rootguard/pull/861))
+- Bump the npm group ([#862](https://github.com/foxly-it/rootguard/pull/862))
+- Bump actions/setup-node ([#863](https://github.com/foxly-it/rootguard/pull/863))
+
 ## [1.0.19] - 2026-12-06
 
 ### Fixed
