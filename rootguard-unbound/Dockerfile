@@ -173,11 +173,18 @@ RUN apt-get update \
     # (an on-path attacker turns a retried package download into root code
     # execution), fixed by DSA-6607-1 in 3.0.4 on trixie-security. Same
     # explicit upgrade as the util-linux family, with apt's own library.
+    # Found live, 2026-12-09 (#864): the base's glibc 2.41-12+deb13u5 has
+    # CVE-2026-136270 (OUTPUT_CHARSET reaches setuid programs
+    # unsanitized, a local privilege escalation), fixed by DSA-6693-1 in
+    # 2.41-12+deb13u6 on trixie-security. libc6 and libc-bin are the only
+    # two glibc packages in this stage, upgraded together.
     && apt-get install -y --no-install-recommends \
         apt=3.0.4 \
         bsdutils=1:2.41.5-0+deb13u1 \
         libapt-pkg7.0=3.0.4 \
         libblkid1=2.41.5-0+deb13u1 \
+        libc-bin=2.41-12+deb13u6 \
+        libc6=2.41-12+deb13u6 \
         liblastlog2-2=2.41.5-0+deb13u1 \
         libmount1=2.41.5-0+deb13u1 \
         libsmartcols1=2.41.5-0+deb13u1 \

@@ -5,7 +5,7 @@
 # cosign below and to rootguard-unbound/rootguard-blockpage's base images.
 # Compiles natively on the build host, cross-compiled for the target
 # platform, instead of under QEMU for arm64 (#736).
-FROM --platform=$BUILDPLATFORM golang:1.26-alpine@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab AS builder
+FROM --platform=$BUILDPLATFORM golang:1.26-alpine@sha256:d8fb4fff81351d1107e8cf6e1e542e556dcb78bb55e70631c65813e4a4e685dd AS builder
 ARG TARGETOS TARGETARCH
 
 WORKDIR /src
@@ -36,7 +36,12 @@ FROM ghcr.io/sigstore/cosign/cosign:v3.1.6@sha256:7d08ec40d6f6fd9ced81a498c367ee
 # 1.27.4, which clears CVE-2026-97054 (GO-2026-6859) in both binaries.
 # govulncheck finds nothing in docker; compose keeps x/net 0.60.0, see
 # .trivyignore.yaml. The base now ships git 2.54.1-r0 itself.
-FROM docker:29-cli@sha256:4e60c31615e83523afbb59773b25d055c0da9edcd5f80a4c6a6eebad49de1a25
+# 2026-12-11: docker 29.10.2, built with Go 1.27.5 (CVE-2026-97044, -97047,
+# -97048, -97049, -97050, -97053), and compose 5.8.1, whose
+# klauspost/compress 1.20.5 clears CVE-2026-116591. compose and cosign still
+# use Go 1.27.4. Only builds on Alpine 3.25 ship that compose, so the base
+# moves from 3.24.
+FROM docker:29-cli@sha256:eade43d42d61395f3378ab33afb671f8f31cdc1429a525341911346348173c35
 
 ARG VERSION=dev
 ARG COMMIT=unknown
@@ -129,12 +134,17 @@ LABEL org.opencontainers.image.title="RootGuard Core" \
 #     advisory itself is about busybox-extras' httpd service, which this
 #     image doesn't have, but busybox is the base's /bin/sh, so it is
 #     upgraded rather than argued away. Pinned the same way.
+#   - 2026-12-11: the digest bump above moves the base from Alpine 3.24 to
+#     3.25, which ships every package pinned here at exactly the pinned
+#     build (confirmed against the 3.25 `main` index for x86_64 and
+#     aarch64). git and busybox have new version numbers there. The pins
+#     stay: they are what the pin bot watches between digest bumps.
 RUN apk del openssh-client \
     && apk add --no-cache --upgrade \
         libssl3=3.5.10-r0 libcrypto3=3.5.10-r0 libexpat=2.11.0-r0 brotli-libs=1.2.1-r0 \
         libcurl=8.23.0-r0 \
-        git=2.54.1-r0 git-init-template=2.54.1-r0 \
-        busybox=1.37.0-r32 busybox-binsh=1.37.0-r32 ssl_client=1.37.0-r32 \
+        git=2.56.1-r0 git-init-template=2.56.1-r0 \
+        busybox=1.38.0-r9 busybox-binsh=1.38.0-r9 ssl_client=1.38.0-r9 \
     && rm -f /usr/local/libexec/docker/cli-plugins/docker-buildx \
     && mkdir -p /var/lib/rootguard/unbound
 

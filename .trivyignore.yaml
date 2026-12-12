@@ -41,8 +41,9 @@ vulnerabilities:
   # 29-cli build): still x/net 0.60.0, and `go tool nm` on the binary taken
   # from main's Updater image lists 0 symbols of x/net/html or
   # x/net/html/atom, against 203 of x/net/http2 as a check that the search
-  # works. compose 5.8.1 is released, but no docker:29-cli build ships it
-  # yet; a digest bump with x/net >= 0.62.0 retires this entry.
+  # works. Rechecked 2026-12-11 for compose 5.8.1 (Alpine 3.25 digest):
+  # still x/net 0.60.0, 0 symbols of x/net/html against 324 of x/net/http2.
+  # A digest bump with x/net >= 0.62.0 retires this entry.
   - id: CVE-2026-78661
     purls:
       - "pkg:golang/golang.org/x/net@v0.60.0"
@@ -53,6 +54,33 @@ vulnerabilities:
       Only html.Parse and its variants can trigger this, and compose doesn't
       contain the html package: it sits in its module list but is not linked
       into the binary - see the comment above.
+
+  # Found live, 2026-12-11: klauspost/compress < 1.20.2 panics on a crafted
+  # zstd stream (GHSA-fpmh-frq8-7rj8). compose got the fix through the
+  # docker:29-cli digest bump the same day; cosign v3.1.6, the newest v3
+  # release, still has 1.20.1. The fix is on cosign's main (1.20.5), so the
+  # next release retires this entry.
+  #
+  # Unlike CVE-2026-78661 the code is linked and can run: verify-attestation
+  # reads the attestation bundle through remote.Bundle, which calls
+  # go-containerregistry's Uncompressed(), and that decodes zstd if the blob
+  # starts with its magic bytes - before any signature is checked. What
+  # bounds it is who can supply the blob and what the panic does: cosign
+  # fetches it by digest from ghcr.io/foxly-it over TLS, so planting one
+  # takes push access to RootGuard's own packages, and the panic only ends
+  # the short-lived cosign process. Core and Updater run it as a subprocess,
+  # read the non-zero exit as "not verified" and refuse the update.
+  - id: CVE-2026-116591
+    purls:
+      - "pkg:golang/github.com/klauspost/compress@v1.20.1"
+    paths:
+      - "usr/local/bin/cosign"
+    expired_at: 2027-01-31
+    statement: >-
+      Denial of service only. A crafted bundle would need push access to
+      RootGuard's GHCR packages and crashes a single cosign run, which Core
+      and Updater treat as a failed check and refuse the update - see the
+      comment above. No cosign release has the fix yet.
 
   # Found in review, round 14: Unbound's debian:13-slim-based image
   # wasn't scanned by any CI job at all until this round's own

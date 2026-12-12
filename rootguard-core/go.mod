@@ -1,6 +1,6 @@
 module github.com/foxly-it/rootguard-core
 
-go 1.26.11
+go 1.26.12
 
 require (
 	filippo.io/age v1.4.0

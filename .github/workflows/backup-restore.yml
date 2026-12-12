@@ -53,9 +53,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Install DNS test client
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes dnsutils
+        run: ./scripts/ci/apt-install.sh dnsutils
 
       # Backup/restore logic lives in both rootguard-core (backupexport,
       # backuprestore, installer) and rootguard-webapp (the HTTP proxy and

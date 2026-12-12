@@ -71,13 +71,14 @@ zone="rgtest-ci.internal."
 split_zone="rgtest-split.internal."
 nsd_port="8053"
 out_dir="${DNSSEC_TEST_ZONE_DIR:-/tmp/rootguard-ci-dnssec-test}"
+# Resolved before the cd below, callers pass a relative path.
+ci_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 
 mkdir -p "$out_dir"
 cd "$out_dir"
 
 if ! command -v nsd >/dev/null 2>&1 || ! command -v ldns-signzone >/dev/null 2>&1; then
-  sudo apt-get update -qq
-  sudo apt-get install -y -qq nsd ldnsutils
+  "${ci_dir}/apt-install.sh" nsd ldnsutils
 fi
 
 cat >zone.txt <<EOF
