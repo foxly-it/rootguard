@@ -24,9 +24,11 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags=
 # directly relevant here, since this exact binary is what
 # stack.RequireAttestation (rootguard-core/internal/stack) calls at
 # deploy time to verify a published image's attestation before trusting
-# it. release-alpha.yml's own cosign-installer pin must move with this
-# one - see its identical comment. v3.1.4 (#766): bundles
-# klauspost/compress v1.20.1, fixing CVE-2026-63209.
+# it. release-alpha.yml installs the same release for its own attestation
+# check, read from this line by scripts/ci/cosign-version.sh, and
+# rootguard-updater must pin the same image (that script fails otherwise).
+# v3.1.4 (#766): bundles klauspost/compress v1.20.1, fixing CVE-2026-63209.
+# v3.1.6 since #847.
 FROM ghcr.io/sigstore/cosign/cosign:v3.1.6@sha256:7d08ec40d6f6fd9ced81a498c367ee6d4dd90d73218f58a791f78661bdbef769 AS cosign
 
 # #801, 2026-11-10: docker 29.9.3 with compose 5.7.0 (x/net 0.60.0). That

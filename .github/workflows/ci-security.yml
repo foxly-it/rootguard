@@ -79,6 +79,9 @@ jobs:
         run: ./scripts/check-alpine-pins.test.sh
       - name: Test apt install helper
         run: ./scripts/ci/apt-install.test.sh
+      # Also fails when Core and Updater bundle different cosign images.
+      - name: Test bundled cosign release reader
+        run: ./scripts/ci/cosign-version.test.sh
       # Found in review: this used to be its own, simpler copy of
       # trivy-image-scan.sh's install logic - hardcoded amd64, and
       # reinstalled unconditionally instead of skipping an already-

@@ -575,15 +575,21 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      # Same cosign version rootguard-core's own Dockerfile pins (see its
-      # `FROM ghcr.io/sigstore/cosign/cosign:v3.1.4@sha256:...` stage, and
-      # its comment there on why it moved from v3.0.6) - needed below to
-      # validate a candidate's attestation before promoting it, the same
-      # check stack.RequireAttestation performs at deploy time
-      # (internal/stack/attestation.go).
+      # The cosign release rootguard-core's Dockerfile bundles (its
+      # `FROM ghcr.io/sigstore/cosign/cosign:vX.Y.Z@sha256:...` stage) -
+      # needed below to validate a candidate's attestation before
+      # promoting it, the same check stack.RequireAttestation performs at
+      # deploy time (internal/stack/attestation.go). Read from the
+      # Dockerfile, not copied here: Dependabot bumps only the Dockerfile,
+      # and the copy here stayed on v3.1.4 after #847 moved it to v3.1.6.
+      - name: Read the bundled cosign release
+        id: cosign
+        run: |
+          version="$(./scripts/ci/cosign-version.sh)"
+          echo "version=${version}" >>"$GITHUB_OUTPUT"
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
-          cosign-release: "v3.1.4"
+          cosign-release: ${{ steps.cosign.outputs.version }}
 
       # Verification only - no promotion here. Found in review, round 6:
       # this used to promote in the same loop, before the pin commit and
