@@ -144,7 +144,7 @@ LABEL org.opencontainers.image.title="RootGuard Core" \
 RUN apk del openssh-client \
     && apk add --no-cache --upgrade \
         libssl3=3.5.10-r0 libcrypto3=3.5.10-r0 libexpat=2.11.0-r0 brotli-libs=1.2.1-r0 \
-        libcurl=8.23.0-r0 \
+        libcurl=8.24.0-r0 \
         git=2.56.1-r0 git-init-template=2.56.1-r0 \
         busybox=1.38.0-r9 busybox-binsh=1.38.0-r9 ssl_client=1.38.0-r9 \
     && rm -f /usr/local/libexec/docker/cli-plugins/docker-buildx \
