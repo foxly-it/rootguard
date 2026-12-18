@@ -31,6 +31,9 @@ vulnerabilities:
   # ships x/net 0.62.0, so the five cosign stdlib entries (CVE-2026-97054,
   # CVE-2026-111943, CVE-2026-78667, CVE-2026-97031, CVE-2026-78669) and the
   # cosign half of CVE-2026-78661 matched nothing any more and are gone.
+  #
+  # 2026-12-18: six Go 1.27.4 stdlib entries are back for cosign v3.1.7 and
+  # compose 5.8.1, see the block after CVE-2026-78661.
 
   # Found live, 2026-11-09 (#801): GO-2026-6860, quadratic text coalescing in
   # x/net/html's parser, fixed in x/net 0.62.0. compose 5.7.0 has 0.60.0.
@@ -55,32 +58,122 @@ vulnerabilities:
       contain the html package: it sits in its module list but is not linked
       into the binary - see the comment above.
 
-  # Found live, 2026-12-11: klauspost/compress < 1.20.2 panics on a crafted
-  # zstd stream (GHSA-fpmh-frq8-7rj8). compose got the fix through the
-  # docker:29-cli digest bump the same day; cosign v3.1.6, the newest v3
-  # release, still has 1.20.1. The fix is on cosign's main (1.20.5), so the
-  # next release retires this entry.
+  # CVE-2026-116591 (klauspost/compress < 1.20.2 in cosign) went on
+  # 2026-12-18: cosign v3.1.7 ships 1.20.3.
+
+  # Found live, 2026-12-15 (#871): trivy now rates six Go 1.27.4 stdlib
+  # vulnerabilities HIGH (GO-2026-7037, -7038, -7039, -7049, -7051, -7052,
+  # fixed in Go 1.27.5 on 2026-12-08), and two of them also in x/net <
+  # 0.64.0. cosign and compose still build with Go 1.27.4: cosign v3.1.7
+  # (2026-12-17, x/net 0.64.0) is the newest release, compose 5.8.1 (x/net
+  # 0.60.0) too. RootGuard's own binaries and docker 29.10.2 use fixed Go
+  # versions.
   #
-  # Unlike CVE-2026-78661 the code is linked and can run: verify-attestation
-  # reads the attestation bundle through remote.Bundle, which calls
-  # go-containerregistry's Uncompressed(), and that decodes zstd if the blob
-  # starts with its magic bytes - before any signature is checked. What
-  # bounds it is who can supply the blob and what the panic does: cosign
-  # fetches it by digest from ghcr.io/foxly-it over TLS, so planting one
-  # takes push access to RootGuard's own packages, and the panic only ends
-  # the short-lived cosign process. Core and Updater run it as a subprocess,
-  # read the non-zero exit as "not verified" and refuse the update.
-  - id: CVE-2026-116591
-    purls:
-      - "pkg:golang/github.com/klauspost/compress@v1.20.1"
+  # govulncheck -mode=binary finds the affected functions of all six in both
+  # binaries, but binary mode only sees which symbols are linked, not what is
+  # called. What bounds them is what triggers each one and who supplies that
+  # input. Both programs are HTTP clients only, neither runs a server:
+  # - cosign talks to ghcr.io and Sigstore's TUF CDN over TLS, through the
+  #   attestation proxy's allowlist, as a subprocess of Core and Updater
+  #   under a 20 s timeout. A failed or killed run is "not verified" and the
+  #   update is refused.
+  # - compose talks only to the Docker API at tcp://docker-proxy:2375, plain
+  #   HTTP/1.1 with fixed host names, no proxy, no redirects.
+  # Per vulnerability:
+  # - CVE-2026-97048, -97049 (GO-2026-7037, -7039): parsing multipart and
+  #   form bodies in a server (Request.ParseForm, multipart.Reader.ReadForm)
+  #   or httputil.ReverseProxy. Neither program does either.
+  # - CVE-2026-97053 (GO-2026-7049): needs an https:// proxy. cosign's
+  #   HTTPS_PROXY is http://attestation-proxy:8888, compose has none.
+  # - CVE-2026-97044 (GO-2026-7051): CPU in IDNA conversion of a request or
+  #   redirect host name. cosign's hosts and redirects come from ghcr.io and
+  #   Sigstore over TLS, compose's host is fixed.
+  # - CVE-2026-97047 (GO-2026-7052): CPU when a server sends very many
+  #   trailers. Only cosign's TLS servers could; the Docker API is local,
+  #   HTTP/1.1 and trusted.
+  # - CVE-2026-97050 (GO-2026-7038): memory from JSON decode errors. cosign
+  #   decodes registry and TUF JSON from those servers, compose the Docker
+  #   API's. A planted attestation would need push access to RootGuard's
+  #   GHCR packages and only ends one cosign run.
+  # All six are denial of service at worst, or need a setup RootGuard
+  # doesn't have. A cosign or compose build on Go >= 1.27.5 retires the
+  # stdlib entries, compose with x/net >= 0.64.0 the x/net ones.
+  - id: CVE-2026-97044
+    purls: ["pkg:golang/stdlib@v1.27.4"]
     paths:
       - "usr/local/bin/cosign"
+      - "usr/local/libexec/docker/cli-plugins/docker-compose"
     expired_at: 2027-01-31
     statement: >-
-      Denial of service only. A crafted bundle would need push access to
-      RootGuard's GHCR packages and crashes a single cosign run, which Core
-      and Updater treat as a failed check and refuse the update - see the
-      comment above. No cosign release has the fix yet.
+      CPU use in IDNA host-name conversion. cosign's host names come from
+      ghcr.io and Sigstore over TLS and a slow run hits its 20 s timeout;
+      compose only talks to the fixed docker-proxy host - see the comment
+      above.
+  - id: CVE-2026-97044
+    purls: ["pkg:golang/golang.org/x/net@v0.60.0"]
+    paths:
+      - "usr/local/libexec/docker/cli-plugins/docker-compose"
+    expired_at: 2027-01-31
+    statement: >-
+      x/net's copy of the IDNA flaw above, same reasoning: compose only
+      talks to the fixed docker-proxy host.
+  - id: CVE-2026-97047
+    purls: ["pkg:golang/stdlib@v1.27.4"]
+    paths:
+      - "usr/local/bin/cosign"
+      - "usr/local/libexec/docker/cli-plugins/docker-compose"
+    expired_at: 2027-01-31
+    statement: >-
+      CPU use when a server sends very many trailers. Only ghcr.io or
+      Sigstore could do that to cosign, which then hits its 20 s timeout;
+      compose's only server is the local Docker API - see the comment above.
+  - id: CVE-2026-97047
+    purls: ["pkg:golang/golang.org/x/net@v0.60.0"]
+    paths:
+      - "usr/local/libexec/docker/cli-plugins/docker-compose"
+    expired_at: 2027-01-31
+    statement: >-
+      x/net's HTTP/2 server half of the flaw above. compose runs no server.
+  - id: CVE-2026-97048
+    purls: ["pkg:golang/stdlib@v1.27.4"]
+    paths:
+      - "usr/local/bin/cosign"
+      - "usr/local/libexec/docker/cli-plugins/docker-compose"
+    expired_at: 2027-01-31
+    statement: >-
+      Allocations when a server parses form or multipart bodies, or in
+      httputil.ReverseProxy. cosign and compose are clients and use neither
+      - see the comment above.
+  - id: CVE-2026-97049
+    purls: ["pkg:golang/stdlib@v1.27.4"]
+    paths:
+      - "usr/local/bin/cosign"
+      - "usr/local/libexec/docker/cli-plugins/docker-compose"
+    expired_at: 2027-01-31
+    statement: >-
+      Memory pinned while parsing multipart Content-Disposition headers.
+      Neither cosign nor compose parses multipart bodies - see the comment
+      above.
+  - id: CVE-2026-97050
+    purls: ["pkg:golang/stdlib@v1.27.4"]
+    paths:
+      - "usr/local/bin/cosign"
+      - "usr/local/libexec/docker/cli-plugins/docker-compose"
+    expired_at: 2027-01-31
+    statement: >-
+      Memory use from JSON decode errors. cosign's JSON comes from ghcr.io
+      and Sigstore over TLS, and a failed run refuses the update; compose's
+      comes from the local Docker API - see the comment above.
+  - id: CVE-2026-97053
+    purls: ["pkg:golang/stdlib@v1.27.4"]
+    paths:
+      - "usr/local/bin/cosign"
+      - "usr/local/libexec/docker/cli-plugins/docker-compose"
+    expired_at: 2027-01-31
+    statement: >-
+      Only affects clients behind an https:// proxy. cosign's proxy is
+      http://attestation-proxy:8888, compose uses none - see the comment
+      above.
 
   # Found in review, round 14: Unbound's debian:13-slim-based image
   # wasn't scanned by any CI job at all until this round's own
@@ -412,6 +505,45 @@ vulnerabilities:
       sqlite3changeset_apply() from a crafted changeset, so a program must
       apply attacker-supplied session changesets. Nothing in this image opens
       a database at all - see CVE-2026-119373's statement above.
+
+  # Found live, 2026-12-15 (#871, scheduled scans on main, no code change):
+  # three more Unbound findings with no trixie build to pin to, each checked
+  # against the Debian Security Tracker on 2026-12-18. The same scan's shadow
+  # finding (CVE-2026-150246) is fixed by DSA-6714-1 and pinned in
+  # rootguard-unbound/Dockerfile. In all three, trivy files the CVE under
+  # every binary package of the source package; the image has only the ones
+  # listed, not the program the flaw is in.
+  - id: CVE-2026-119586
+    purls: ["pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2"]
+    expired_at: 2027-01-31
+    statement: >-
+      Debian <no-dsa>, "Minor issue" - fixed only in sid. Command injection in
+      the sqlite3 command-line shell's .recover command, which is not part of
+      the library: the image has no sqlite3 package, and libsqlite3-0 arrives
+      only as liblastlog2-2's dependency - see CVE-2026-119373's statement
+      above.
+  - id: CVE-2026-91094
+    purls: ["pkg:deb/debian/dpkg@1.22.22"]
+    expired_at: 2027-01-31
+    statement: >-
+      Debian <no-dsa>, "Minor issue" - fixed only in forky and sid. Directory
+      traversal when unpacking a 3.0 (quilt) source package, which is
+      dpkg-source's job (dpkg-dev, not in the image). The image never runs
+      dpkg after the build, let alone on a source package.
+  - id: CVE-2026-137717
+    purls:
+      - "pkg:deb/debian/libgssapi-krb5-2@1.21.3-5%2Bdeb13u2"
+      - "pkg:deb/debian/libk5crypto3@1.21.3-5%2Bdeb13u2"
+      - "pkg:deb/debian/libkrb5-3@1.21.3-5%2Bdeb13u2"
+      - "pkg:deb/debian/libkrb5support0@1.21.3-5%2Bdeb13u2"
+    expired_at: 2027-01-31
+    statement: >-
+      Unfixed in trixie and trixie-security, fixed upstream in krb5 1.22.4
+      and in Debian forky and sid. An AS-REQ with many padata elements
+      exhausts the KDC's stack. The
+      image has only the four client libraries bind9-libs needs (see
+      rootguard-unbound/Dockerfile), no krb5-kdc, and nothing in it speaks
+      Kerberos.
 
   # The two OpenSSL QUIC entries (CVE-2026-124709 from #830, CVE-2026-107494
   # from #836) went on 2026-12-05: DSA-6682-1 fixed both in

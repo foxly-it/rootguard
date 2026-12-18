@@ -28,8 +28,10 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags=
 # check, read from this line by scripts/ci/cosign-version.sh, and
 # rootguard-updater must pin the same image (that script fails otherwise).
 # v3.1.4 (#766): bundles klauspost/compress v1.20.1, fixing CVE-2026-63209.
-# v3.1.6 since #847.
-FROM ghcr.io/sigstore/cosign/cosign:v3.1.6@sha256:7d08ec40d6f6fd9ced81a498c367ee6d4dd90d73218f58a791f78661bdbef769 AS cosign
+# v3.1.6 since #847. v3.1.7 (2026-12-18): x/net 0.64.0 and
+# klauspost/compress 1.20.3, which clears CVE-2026-116591. Still built
+# with Go 1.27.4, see .trivyignore.yaml.
+FROM ghcr.io/sigstore/cosign/cosign:v3.1.7@sha256:14c59b6bf8c81a92558aef3628978860e0ca4997797cff8d1bb363d61266134d AS cosign
 
 # #801, 2026-11-10: docker 29.9.3 with compose 5.7.0 (x/net 0.60.0). That
 # clears CVE-2026-78669 and four vulnerabilities govulncheck finds called in
@@ -141,12 +143,16 @@ LABEL org.opencontainers.image.title="RootGuard Core" \
 #     build (confirmed against the 3.25 `main` index for x86_64 and
 #     aarch64). git and busybox have new version numbers there. The pins
 #     stay: they are what the pin bot watches between digest bumps.
+#   - 2026-12-18: trivy rates CVE-2026-124747 (heap overflow in busybox
+#     wget's FTP resume) HIGH for busybox 1.38.0-r9; Alpine 3.25 `main`
+#     ships 1.38.0-r13. Nothing here runs wget, busybox is upgraded for
+#     the same reason as above.
 RUN apk del openssh-client \
     && apk add --no-cache --upgrade \
         libssl3=3.5.10-r0 libcrypto3=3.5.10-r0 libexpat=2.11.0-r0 brotli-libs=1.2.1-r0 \
         libcurl=8.24.0-r0 \
         git=2.56.1-r0 git-init-template=2.56.1-r0 \
-        busybox=1.38.0-r9 busybox-binsh=1.38.0-r9 ssl_client=1.38.0-r9 \
+        busybox=1.38.0-r13 busybox-binsh=1.38.0-r13 ssl_client=1.38.0-r13 \
     && rm -f /usr/local/libexec/docker/cli-plugins/docker-buildx \
     && mkdir -p /var/lib/rootguard/unbound
 

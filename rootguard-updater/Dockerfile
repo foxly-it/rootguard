@@ -13,8 +13,9 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags=
 # Bumped from v3.0.6 - see rootguard-core/Dockerfile's identical comment
 # for the full rationale (39 HIGH findings in the old pin's own binary,
 # plus a real signature-verification-bypass fix in v3.1.3; v3.1.4 for
-# CVE-2026-63209 in klauspost/compress, #766).
-FROM ghcr.io/sigstore/cosign/cosign:v3.1.6@sha256:7d08ec40d6f6fd9ced81a498c367ee6d4dd90d73218f58a791f78661bdbef769 AS cosign
+# CVE-2026-63209 in klauspost/compress, #766; v3.1.7 for CVE-2026-116591).
+# Must stay the same image as Core's, scripts/ci/cosign-version.sh checks.
+FROM ghcr.io/sigstore/cosign/cosign:v3.1.7@sha256:14c59b6bf8c81a92558aef3628978860e0ca4997797cff8d1bb363d61266134d AS cosign
 
 # #801, 2026-11-10: same digest bump as rootguard-core/Dockerfile.
 # #822, 2026-11-19: same again, docker 29.10.0 and compose 5.7.1 on Go
@@ -54,13 +55,14 @@ LABEL org.opencontainers.image.title="RootGuard Updater" \
 # pinned again for CVE-2026-77214 (#745), brotli-libs for CVE-2026-111497
 # (#778), libcurl for CVE-2026-92392 (#784), git and git-init-template
 # for CVE-2026-105437/-111760/-114466 (#816), busybox, busybox-binsh and
-# ssl_client for CVE-2026-140044 (2026-12-05).
+# ssl_client for CVE-2026-140044 (2026-12-05) and CVE-2026-124747
+# (2026-12-18).
 RUN apk del openssh-client \
     && apk add --no-cache --upgrade \
         libssl3=3.5.10-r0 libcrypto3=3.5.10-r0 libexpat=2.11.0-r0 brotli-libs=1.2.1-r0 \
         libcurl=8.24.0-r0 \
         git=2.56.1-r0 git-init-template=2.56.1-r0 \
-        busybox=1.38.0-r9 busybox-binsh=1.38.0-r9 ssl_client=1.38.0-r9 \
+        busybox=1.38.0-r13 busybox-binsh=1.38.0-r13 ssl_client=1.38.0-r13 \
     && rm -f /usr/local/libexec/docker/cli-plugins/docker-buildx
 
 COPY --from=builder /rootguard-updater /usr/local/bin/rootguard-updater
