@@ -143,16 +143,20 @@ LABEL org.opencontainers.image.title="RootGuard Core" \
 #     build (confirmed against the 3.25 `main` index for x86_64 and
 #     aarch64). git and busybox have new version numbers there. The pins
 #     stay: they are what the pin bot watches between digest bumps.
-#   - 2026-12-18: trivy rates CVE-2026-124747 (heap overflow in busybox
-#     wget's FTP resume) HIGH for busybox 1.38.0-r9; Alpine 3.25 `main`
-#     ships 1.38.0-r13. Nothing here runs wget, busybox is upgraded for
-#     the same reason as above.
+#   - 2026-12-19, temporarily unpinned: trivy rates CVE-2026-124747 (heap
+#     overflow in busybox wget's FTP resume) HIGH for 1.38.0-r9, and Alpine
+#     3.25 `main` ships 1.38.0-r13 - for x86_64 only. Alpine's aarch64
+#     builders have published nothing since 2026-12-15, so no single pin
+#     installs on both architectures (x86_64 dropped r9, aarch64 lacks r13).
+#     The busybox pins are out until aarch64 catches up, the base's r9
+#     stays, and .trivyignore.yaml carries a short exception. Put
+#     `busybox=… busybox-binsh=… ssl_client=…` back with the newest build
+#     both architectures serve, and drop the exception.
 RUN apk del openssh-client \
     && apk add --no-cache --upgrade \
         libssl3=3.5.10-r0 libcrypto3=3.5.10-r0 libexpat=2.11.0-r0 brotli-libs=1.2.1-r0 \
         libcurl=8.24.0-r0 \
         git=2.56.1-r0 git-init-template=2.56.1-r0 \
-        busybox=1.38.0-r13 busybox-binsh=1.38.0-r13 ssl_client=1.38.0-r13 \
     && rm -f /usr/local/libexec/docker/cli-plugins/docker-buildx \
     && mkdir -p /var/lib/rootguard/unbound
 

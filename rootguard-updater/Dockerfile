@@ -55,14 +55,14 @@ LABEL org.opencontainers.image.title="RootGuard Updater" \
 # pinned again for CVE-2026-77214 (#745), brotli-libs for CVE-2026-111497
 # (#778), libcurl for CVE-2026-92392 (#784), git and git-init-template
 # for CVE-2026-105437/-111760/-114466 (#816), busybox, busybox-binsh and
-# ssl_client for CVE-2026-140044 (2026-12-05) and CVE-2026-124747
-# (2026-12-18).
+# ssl_client for CVE-2026-140044 (2026-12-05). The busybox pins are out
+# for now (2026-12-19): CVE-2026-124747's fix exists for x86_64 only while
+# Alpine's aarch64 builders are stalled - see rootguard-core/Dockerfile.
 RUN apk del openssh-client \
     && apk add --no-cache --upgrade \
         libssl3=3.5.10-r0 libcrypto3=3.5.10-r0 libexpat=2.11.0-r0 brotli-libs=1.2.1-r0 \
         libcurl=8.24.0-r0 \
         git=2.56.1-r0 git-init-template=2.56.1-r0 \
-        busybox=1.38.0-r13 busybox-binsh=1.38.0-r13 ssl_client=1.38.0-r13 \
     && rm -f /usr/local/libexec/docker/cli-plugins/docker-buildx
 
 COPY --from=builder /rootguard-updater /usr/local/bin/rootguard-updater

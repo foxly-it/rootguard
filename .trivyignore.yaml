@@ -175,6 +175,53 @@ vulnerabilities:
       http://attestation-proxy:8888, compose uses none - see the comment
       above.
 
+  # Found live, 2026-12-15 (#871), excepted for now on 2026-12-19: busybox
+  # in all three Alpine images. The fixed builds (3.25: 1.38.0-r13, 3.23:
+  # 1.37.0-r34) exist for x86_64 only - Alpine's aarch64 builders have
+  # published nothing since 2026-12-15 - and x86_64 no longer serves the
+  # old builds, so no exact pin installs on both architectures. The busybox
+  # pins are out (see the three Dockerfiles) and the base images' builds
+  # stay, the same on both architectures: 1.38.0-r9 in Core and Updater
+  # (docker:29-cli), 1.37.0-r30 in Blockpage (nginx:1.29-alpine). Short
+  # expiry on purpose: once aarch64 catches up, re-pin and drop these.
+  - id: CVE-2026-124747
+    purls:
+      - "pkg:apk/alpine/busybox@1.38.0-r9"
+      - "pkg:apk/alpine/busybox-binsh@1.38.0-r9"
+      - "pkg:apk/alpine/ssl_client@1.38.0-r9"
+      - "pkg:apk/alpine/busybox@1.37.0-r30"
+      - "pkg:apk/alpine/busybox-binsh@1.37.0-r30"
+      - "pkg:apk/alpine/ssl_client@1.37.0-r30"
+    expired_at: 2027-01-15
+    statement: >-
+      Heap overflow when busybox wget resumes an FTP download. The only wget
+      calls in these images are the healthchecks (compose.release.yaml for
+      Core and Updater, the Blockpage Dockerfile): plain HTTP GETs to
+      127.0.0.1 without -c, so no FTP and no resume.
+  - id: CVE-2026-38754
+    purls:
+      - "pkg:apk/alpine/busybox@1.37.0-r30"
+      - "pkg:apk/alpine/busybox-binsh@1.37.0-r30"
+      - "pkg:apk/alpine/ssl_client@1.37.0-r30"
+    expired_at: 2027-01-15
+    statement: >-
+      Denial of service through crafted input to ash's field splitting
+      (ifsbreakup). The Blockpage's shell only runs nginx's own entrypoint
+      scripts and the healthcheck, on input from the image and its compose
+      environment; nothing from a request reaches it. 1.0.20's r31 lacked
+      this fix too.
+  - id: CVE-2026-140044
+    purls:
+      - "pkg:apk/alpine/busybox@1.37.0-r30"
+      - "pkg:apk/alpine/busybox-binsh@1.37.0-r30"
+      - "pkg:apk/alpine/ssl_client@1.37.0-r30"
+    expired_at: 2027-01-15
+    statement: >-
+      busybox-extras-openrc starting BusyBox httpd with / as its document
+      root. The Blockpage has neither busybox-extras nor OpenRC, nginx
+      serves it. 1.0.20 had the fix (r31); the base's r30 is back until
+      aarch64 serves a newer build.
+
   # Found in review, round 14: Unbound's debian:13-slim-based image
   # wasn't scanned by any CI job at all until this round's own
   # trivy-image-scan.sh addition (ci-unbound.yml) - these 20 entries are
