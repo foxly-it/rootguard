@@ -178,6 +178,11 @@ RUN apt-get update \
     # unsanitized, a local privilege escalation), fixed by DSA-6693-1 in
     # 2.41-12+deb13u6 on trixie-security. libc6 and libc-bin are the only
     # two glibc packages in this stage, upgraded together.
+    # Found live, 2026-12-15 (#871): the base's shadow 1:4.17.4-2 has
+    # CVE-2026-150246 (a crafted "--prefix=" argument to usermod and
+    # friends, plus a symlink race, overwrites the password file), fixed by
+    # DSA-6714-1 in 1:4.17.5-0+deb13u1. passwd and login.defs are the two
+    # shadow packages here; useradd below comes from passwd.
     && apt-get install -y --no-install-recommends \
         apt=3.0.4 \
         bsdutils=1:2.41.5-0+deb13u1 \
@@ -191,7 +196,9 @@ RUN apt-get update \
         libuuid1=2.41.5-0+deb13u1 \
         libzstd1=1.5.7+dfsg-1+deb13u1 \
         login=1:4.16.0-2+really2.41.5-0+deb13u1 \
+        login.defs=1:4.17.5-0+deb13u1 \
         mount=2.41.5-0+deb13u1 \
+        passwd=1:4.17.5-0+deb13u1 \
         util-linux=2.41.5-0+deb13u1 \
         zlib1g=1:1.3.dfsg+really1.3.1-1+deb13u1 \
     && rm -rf /var/lib/apt/lists/* \
