@@ -3,6 +3,23 @@
 All notable changes to RootGuard are documented here, generated from the
 commit history at release time. See [ROADMAP.md](ROADMAP.md) for what's
 still ahead.
+## [1.0.21] - 2026-12-19
+
+### CI
+
+- Install the cosign release the images bundle ([#866](https://github.com/foxly-it/rootguard/pull/866))
+
+### Fixed
+
+- Cosign v3.1.7, shadow fix, review Go 1.27.4 and busybox ([#873](https://github.com/foxly-it/rootguard/pull/873))
+
+### Maintenance
+
+- Bump the go group across 2 directories with 1 update ([#867](https://github.com/foxly-it/rootguard/pull/867))
+- Bump node ([#869](https://github.com/foxly-it/rootguard/pull/869))
+- Bump the npm group ([#868](https://github.com/foxly-it/rootguard/pull/868))
+- Refresh drifted package pins ([#870](https://github.com/foxly-it/rootguard/pull/870))
+
 ## [1.0.20] - 2026-12-12
 
 ### Fixed
