@@ -78,8 +78,8 @@ LABEL org.opencontainers.image.title="RootGuard Blockpage" \
 # `main` since 2026-12-01 (the base has r30). Same fix as Core/Updater, one
 # Alpine release behind.
 RUN apk add --no-cache --upgrade \
-        busybox=1.37.0-r31 \
-        busybox-binsh=1.37.0-r31 \
+        busybox=1.37.0-r34 \
+        busybox-binsh=1.37.0-r34 \
         c-ares=1.34.9-r0 \
         curl=8.23.0-r0 \
         libcurl=8.23.0-r0 \
@@ -92,7 +92,7 @@ RUN apk add --no-cache --upgrade \
         musl-utils=1.2.5-r24 \
         nghttp2-libs=1.69.0-r0 \
         pcre2=10.49-r0 \
-        ssl_client=1.37.0-r31 \
+        ssl_client=1.37.0-r34 \
         tiff=4.7.2-r0
 
 RUN rm -f /etc/nginx/conf.d/default.conf
