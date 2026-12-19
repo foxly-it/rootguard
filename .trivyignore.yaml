@@ -553,6 +553,27 @@ vulnerabilities:
       apply attacker-supplied session changesets. Nothing in this image opens
       a database at all - see CVE-2026-119373's statement above.
 
+  # Found live, 2026-12-19 (#873's CI, new in trivy's DB overnight): two more
+  # FTS5 heap overflows. The Debian Security Tracker lists both as
+  # vulnerable in trixie, forky and sid (bug 1158108), so there is nothing to
+  # pin to. Same class as CVE-2026-119373 above.
+  - id: CVE-2026-154739
+    purls: ["pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2"]
+    expired_at: 2027-01-31
+    statement: >-
+      Unfixed in every Debian release. Heap overflow in fts5ExprNearIsMatch()
+      that needs an attacker who can run SQL - a NEAR query on an FTS5 table
+      with pgsz=65536. Nothing in this image accepts SQL or opens a database -
+      see CVE-2026-119373's statement above.
+  - id: CVE-2026-154740
+    purls: ["pkg:deb/debian/libsqlite3-0@3.46.1-7%2Bdeb13u2"]
+    expired_at: 2027-01-31
+    statement: >-
+      Unfixed in every Debian release. Heap overflow in fts5MergePrefixLists()
+      from a crafted FTS5 index, so an attacker must supply the database file
+      or run SQL. Nothing in this image opens a database - see
+      CVE-2026-119373's statement above.
+
   # Found live, 2026-12-15 (#871, scheduled scans on main, no code change):
   # three more Unbound findings with no trixie build to pin to, each checked
   # against the Debian Security Tracker on 2026-12-18. The same scan's shadow
