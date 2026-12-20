@@ -45,7 +45,7 @@ FROM ghcr.io/sigstore/cosign/cosign:v3.1.7@sha256:14c59b6bf8c81a92558aef36289788
 # klauspost/compress 1.20.5 clears CVE-2026-116591. compose and cosign still
 # use Go 1.27.4. Only builds on Alpine 3.25 ship that compose, so the base
 # moves from 3.24.
-FROM docker:29-cli@sha256:eade43d42d61395f3378ab33afb671f8f31cdc1429a525341911346348173c35
+FROM docker:29-cli@sha256:cc8dfc3346c62e18fef4a763004e6a4a09edbe23c2796b5a531bc416fea27439
 
 ARG VERSION=dev
 ARG COMMIT=unknown

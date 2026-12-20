@@ -22,7 +22,7 @@ FROM ghcr.io/sigstore/cosign/cosign:v3.1.7@sha256:14c59b6bf8c81a92558aef36289788
 # 1.27.4 for CVE-2026-97054.
 # 2026-12-11: same again, docker 29.10.2 on Go 1.27.5 and compose 5.8.1 on
 # Alpine 3.25 for CVE-2026-116591.
-FROM docker:29-cli@sha256:eade43d42d61395f3378ab33afb671f8f31cdc1429a525341911346348173c35
+FROM docker:29-cli@sha256:cc8dfc3346c62e18fef4a763004e6a4a09edbe23c2796b5a531bc416fea27439
 
 ARG VERSION=dev
 ARG COMMIT=unknown
