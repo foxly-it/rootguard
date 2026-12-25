@@ -223,6 +223,60 @@ else
 fi
 rm -f "${docker_log}" "${cookie}" "${archive}" "${call_counter}"
 
+# 8./9. wait_for_installed must say *why* a deploy stopped, not only that
+# it did: Core's diagnostic with the underlying error and the step it
+# stopped in, for a failed deploy and for a timeout alike. Found
+# 2026-12-25: a backup/restore CI run printed only "Installation failed".
+# installation_body is what the faked curl answers on every call.
+run_wait_case() {
+  local name="$1" installation_body="$2" expect_exit="$3"
+  shift 3
+  local cookie archive stderr_file exit_code=0
+  cookie="$(mktemp)"
+  archive="$(mktemp)"
+  stderr_file="$(mktemp)"
+  set +e
+  (
+    set -Eeuo pipefail
+    compose_file=/dev/null web_port=1 dns_port=1
+    cookie_file="${cookie}" archive_file="${archive}"
+    curl() { printf '%s\n' "${installation_body}"; }
+    sleep() { :; }
+    # shellcheck source=verification-common.sh
+    . "${script_dir}/verification-common.sh"
+    wait_for_installed
+  ) 2>"${stderr_file}"
+  exit_code=$?
+  set -e
+  local ok=true expected
+  if [[ "${exit_code}" != "${expect_exit}" ]]; then
+    fail "${name}: expected exit ${expect_exit}, got ${exit_code}"
+    ok=false
+  fi
+  for expected in "$@"; do
+    if ! grep -qF -- "${expected}" "${stderr_file}"; then
+      fail "${name}: expected '${expected}' in output, got: $(tr '\n' ';' <"${stderr_file}")"
+      ok=false
+    fi
+  done
+  [[ "${ok}" == true ]] && pass "${name}"
+  rm -f "${cookie}" "${archive}" "${stderr_file}"
+}
+
+run_wait_case "wait_for_installed prints why a deploy failed" \
+  '{"state":"failed","error":"The DNS stack could not be deployed.","diagnostic":{"code":"deployment_failed","phase":"pull","message":"The DNS stack could not be deployed.","detail":"pull RootGuard service images: toomanyrequests","action":"retry","retryable":true},"steps":[{"id":"prepare","status":"done","message":"ok"},{"id":"pull","status":"failed","message":"Downloading configured service images"},{"id":"start","status":"pending","message":""}]}' \
+  1 \
+  "Installation failed" \
+  "diagnostic: deployment_failed in phase pull" \
+  "detail: pull RootGuard service images: toomanyrequests" \
+  "step pull: failed - Downloading configured service images"
+
+run_wait_case "wait_for_installed prints the running step on a timeout" \
+  '{"state":"deploying","steps":[{"id":"prepare","status":"done","message":"ok"},{"id":"bootstrap","status":"running","message":"Waiting for Unbound and securing AdGuard Home"}]}' \
+  1 \
+  "Installation timed out in state deploying" \
+  "step bootstrap: running - Waiting for Unbound and securing AdGuard Home"
+
 if (( failures > 0 )); then
   echo "${failures} test(s) failed" >&2
   exit 1
