@@ -35,7 +35,7 @@ Bare-metal/systemd installs and multi-node deployments are deliberately unsuppor
 !!! warning "Docker Engine version"
     RootGuard's Core and Updater containers call `docker cp` in three places (backup export, backup restore, update rollback). Three `docker cp` vulnerabilities (CVE-2026-41567, CVE-2026-41568, CVE-2026-42306) were fixed upstream in Docker Engine 29.5.1. **Run Docker Engine 29.5.1 or later**, or confirm your distribution's own package has backported all three fixes.
 
-No hard minimum is enforced by the installer, but the full stack (Core, WebApp, Updater, AdGuard Home, Unbound) already runs comfortably at 1 vCPU / 2 GB RAM under light load. Practical recommendation: **2 vCPU, 2 GB RAM** as a comfortable floor for a real household network.
+No hard minimum is enforced by the installer, but the full stack (Core, WebApp, Updater, AdGuard Home, Unbound, block page, Attestation and Docker proxy) already runs comfortably at 1 vCPU / 2 GB RAM under light load. Practical recommendation: **2 vCPU, 2 GB RAM** as a comfortable floor for a real household network.
 
 **Known limitations:** single-node only, no high availability; the WebGUI update always offers the newest release, and upgrades from the release directly before and from three releases back are tested automatically - if you are further behind, read the release notes of the versions you skip first (installations on 1.0.4 or older need a one-time manual step on the Docker proxy first, see [Operations](operations.md#docker-proxy)); restore is a clean-replacement operation, not an in-place merge.
 
