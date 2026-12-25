@@ -2,8 +2,8 @@
 
 Tracked by [issue #39](https://github.com/foxly-it/rootguard/issues/39).
 
-RootGuard's public release-candidate phase uses one immutable Compose model
-on every supported Docker platform. The clean-install verifier proves more
+RootGuard uses one immutable Compose model on every supported Docker
+platform. The clean-install verifier proves more
 than image
 availability: it starts the control plane, signs in, runs the AIO preflight,
 deploys AdGuard Home and Unbound, resolves a public name, and verifies that an
@@ -131,30 +131,33 @@ profile's bigger caches.
 - **Single-node only.** No high availability, no failover between
   instances - see [the disaster-recovery runbook](disaster-recovery.md) for
   what to do when the one node fails.
-- **The release pipeline tests N-1 → N only** - see
-  [the compatibility matrix](compatibility-matrix.md). The WebGUI update,
-  though, always offers the newest release, so stepping through each
-  release in sequence isn't something an operator can do from there; if an
-  installation is several releases behind, read the skipped releases'
-  notes first (and `scripts/ci/upgrade-prerequisites.txt` for manual
-  steps).
+- **Upgrades are tested from the previous release and from three releases
+  back** - the release pipeline tests N-1 → N, and the daily
+  `upgrade-journey.yml` takes N-1 (`amd64`) and N-3 (`arm64`) through every
+  WebGUI update to the newest release; see
+  [the compatibility matrix](compatibility-matrix.md). The WebGUI update
+  always offers the newest release, so stepping through each release in
+  sequence isn't something an operator can do from there; if an
+  installation is further behind, read the skipped releases' notes first
+  (and `scripts/ci/upgrade-prerequisites.txt` for manual steps).
 - **Restore is a clean-replacement operation, not an in-place merge** - see
   [the backup/restore docs](backup-export.md). It deploys into a fresh,
   never-installed target; it cannot be run against an already-installed
   instance without tearing it down first.
-- **Pre-1.0 status**: RootGuard is not yet recommended as the sole DNS
-  service for a production network (see the README's own notice). This
-  changes at `1.0.0` per `ROADMAP.md`'s exit criteria for the `0.9`/release
-  candidate stage.
+- **Keep a fallback**: since `1.0.0` the README calls the core paths
+  production-ready, but as with any network infrastructure, keep backups
+  and an alternative DNS path available.
 
 ## Support policy
 
-- Each `0.1.0-{alpha,beta}.N` / `1.0.0-rc.N` / future `1.0.x` release is
-  supported until the next one ships - only the current release receives
-  fixes; there's no parallel maintenance of older lines pre-1.0.
-- Security-relevant fixes land as a new release promptly rather than being
-  backported; there is no separate security-only release channel before
-  1.0.
-- Once `1.0.0` ships, this section will be revised with a concrete support
-  window per release line - deferred until then since the pre-1.0 series
-  moves too fast for a fixed window to mean anything yet.
+- Each `1.0.x` release is supported until the next one ships - only the
+  current release receives fixes; older releases aren't maintained in
+  parallel.
+- Security-relevant fixes land as a new patch release rather than being
+  backported. There is no separate security-only channel: since `1.0.7`
+  `security-release.yml` proposes the next patch release on its own once
+  the published images have findings `main` already fixes, and it ships
+  after the maintainer's approval through the normal release pipeline.
+- A concrete support window per release line, promised here for after
+  `1.0.0`, hasn't been decided yet; until it is, the two rules above are
+  the whole policy.

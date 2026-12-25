@@ -42,8 +42,8 @@ This covers six actors/boundaries: Docker socket holders, the browser, internal 
 **Known residual risks / open:**
 
 - The Docker proxy is now the second line of defense between "code bug in Core" and "full Docker access" - a bug in the proxy itself would remove it. It is deliberately small and exhaustively tested, but it runs as `root` or with the host's docker group to reach the socket.
-- **Installations set up with 1.0.0 or 1.0.1** and only updated through the WebGUI since still mount the socket directly into Core and Updater: self-update never changes the Compose topology. A fresh installation, or replacing `compose.release.yaml` and `.env` by hand with the current release's files, brings the proxy in.
-- The Docker proxy has no update channel of its own; a fix in it only reaches an installation through the manual step in that release's notes.
+- **Installations set up with 1.0.0 or 1.0.1** and only updated through the WebGUI since still mount the socket directly into Core and Updater: self-update never changes the Compose topology. Only a fresh installation brings the proxy in; the tested way there is a full backup restored onto the fresh installation (see [Operations](../operations.md#docker-proxy)).
+- The Docker proxy has no update channel of its own; a fix in it only reaches an installation through the manual step in [Updating the Docker proxy by hand](../operations.md#updating-the-docker-proxy-by-hand).
 - Still open: Core and Updater could drop `root` now that neither holds the socket (needs a volume-ownership migration first), and rootless Docker remains a later phase.
 
 ### 2. Browser / authenticated user
