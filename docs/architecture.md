@@ -96,6 +96,16 @@ older release cannot read it any more (v0.107.x refuses the schema v1.0.0
 writes). Core compares the images' version labels and keeps the running
 image when the configured one is older.
 
+Unbound and the blockpage get the same treatment, because the
+specification names the images the installation started with, and
+self-update never rewrites them. Without it, running setup again took
+both back to their install-day release and undid every update in
+between. Unbound's version label carries the resolver version, which
+stays the same across RootGuard releases, so Core compares the build
+time (`org.opencontainers.image.created`) instead. It keeps a running
+image only when it carries a digest, because the attestation check that
+follows refuses anything else.
+
 The controller is connected to the private DNS network after
 installation. On restart or replacement of the Core container, it
 re-establishes this connection based on the persisted installation state.
