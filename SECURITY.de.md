@@ -20,9 +20,9 @@ oder vertrauliche Daten aus Anhängen und Logs.
 
 ## Unterstützte Versionen
 
-RootGuard befindet sich in der öffentlichen Release-Candidate-Phase vor 1.0.
-Sicherheitskorrekturen werden für den jeweils neuesten veröffentlichten Stand
-bereitgestellt. Ältere Versionen erhalten keine eigenen Backports.
+Sicherheitskorrekturen gibt es für das jeweils neueste veröffentlichte
+`1.0.x`-Release, als neues Patch-Release. Ältere Versionen erhalten keine
+eigenen Backports.
 
 Nach Eingang bestätigen wir die Meldung, prüfen Auswirkung und Reproduzierbarkeit
 und koordinieren eine Korrektur sowie die anschließende Veröffentlichung. Bitte

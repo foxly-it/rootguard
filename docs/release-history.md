@@ -8,17 +8,61 @@ the security-review finding/fix journal.
 
 ## Release status
 
-`v1.0.6` is the current public release, published with digest-pinned
-`amd64`/`arm64` images for **all seven** RootGuard components
-(`rootguard-docker-proxy` joined the publish matrix in `v1.0.5`, `#666`). All milestones
-through `1.0.0` are complete and verified - see `ROADMAP.md` for the
-closing checklist.
+`v1.0.21` (2026-12-19) is the current public release, published with
+digest-pinned `amd64`/`arm64` images for **all seven** RootGuard
+components (`rootguard-docker-proxy` joined the publish matrix in
+`v1.0.5`, `#666`). All milestones through `1.0.0` are complete and
+verified - see `ROADMAP.md` for the closing checklist.
 
 **Entries below stop being consistently maintained somewhere before
 `1.0.0` shipped** (a lot of real work landed in between that was never
 backfilled here - `CHANGELOG.md` and `git log` are the authoritative
 record for that window, not this narrative). The
 `1.0.1` through `1.0.6` entries below are current and complete.
+
+**From `1.0.7` on there are no narrative entries**: `CHANGELOG.md`
+(generated from the commits at release time) and the GitHub release
+pages are the record. None of `1.0.7` to `1.0.21` needs a manual step on
+existing installations - `scripts/ci/upgrade-prerequisites.txt` lists
+every release that does, and its newest entry is `1.0.4`. What matters
+for operators in that stretch:
+
+- `1.0.7`: `security-release.yml` proposes a release when the published
+  images have findings `main` already fixes (#773); the pin bot runs
+  every 6 hours (#776).
+- `1.0.11`: the WebGUI update offers new AdGuard Home pins to existing
+  installations (#800) - before, an AdGuard bump only reached fresh
+  installs. AdGuard Home v0.107.80 (#796).
+- `1.0.13`: Unbound updates work through the Docker proxy again (#809,
+  broken since the proxy became the only socket holder); the WebGUI
+  lists the Docker proxy with version and signature status (#813).
+- `1.0.14`: the daily upgrade journey (#814) installs older published
+  releases and takes every WebGUI update through the real Docker proxy.
+- `1.0.15`: AdGuard Home v1.0.0 (#794). It migrates its configuration to
+  schema 35, which v0.107.x can't read, so a downgrade only works through
+  RootGuard's own rollback, which restores the pre-update backup. Core
+  resolves the newest release once for all components (#818), so an
+  update can no longer leave Core and WebApp on different versions.
+- `1.0.16`: running Setup again on a finished stack never redeploys an
+  AdGuard Home older than the running one (#826).
+- `1.0.17`: a control-plane check that finds no update says why, e.g.
+  GitHub's API limit and when it resets (#829).
+- `1.0.19`: AdGuard Home v1.0.1, beta channel v1.1.0-b.1 (#859).
+- `1.0.20`: a timed-out attestation check counts as unavailable and is
+  retried once, instead of blocking updates for ten minutes (#860).
+- `1.0.21`: the release workflow installs the cosign version the images
+  bundle (#866).
+
+**Correction (2026-12-25)**: the docker-proxy refresh in the
+`1.0.3`-`1.0.6` entries below (`docker compose pull docker-proxy &&
+docker compose up -d docker-proxy`) doesn't move the proxy on an existing
+installation, because its `.env` and `compose.release.yaml` still pin the
+version it installed. Checked on the test host: a 1.0.10 proxy stayed on
+1.0.10. The tested procedure sets `ROOTGUARD_DOCKER_PROXY_IMAGE` in
+`.env` to the current release's pin first, then runs `docker compose -f
+compose.release.yaml pull docker-proxy` and `up -d --no-deps
+docker-proxy` - see "Updating the Docker proxy by hand" in
+`docs-site/docs/operations.md`.
 
 ## `v1.0.6` (2026-10-21)
 

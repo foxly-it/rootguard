@@ -35,6 +35,10 @@ AdGuard Home receives no public administration port. RootGuard runs the official
 
 **Core and WebApp:** the separate updater remains alive during replacement. It updates Core and WebApp only as a pair, verifies both image IDs and health endpoints, and pins both previous images on failure.
 
+**Updater and Attestation Proxy:** the Updater can't replace its own container, so Core does it, the same way it updates the DNS services: one service at a time, and never while a Core/WebApp update is running. If the check afterwards fails, the previous image comes back.
+
+**For every RootGuard image:** before starting the target image, RootGuard checks its signed GitHub build provenance through the Attestation Proxy and only starts it once that's verified. AdGuard Home is a third-party image; there, the digest pin secures the target (see the [threat model](security/threat-model.md)). The [Docker proxy](operations.md#docker-proxy) has no update channel and is updated by hand.
+
 !!! warning "Updating from 0.1.0-beta.14 or earlier"
     Core versions up to and including 0.1.0-beta.14 don't automatically detect 1.0.0 as an available update. Existing installations on that version need a one-time manual pointer to the new release:
 

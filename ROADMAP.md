@@ -1,6 +1,6 @@
 # RootGuard roadmap to 1.0
 
-Last reviewed: 2026-09-22
+Last reviewed: 2026-12-25
 
 This is the canonical product and engineering roadmap. The public website
 summarises it; implementation decisions and release readiness are tracked here.
@@ -14,9 +14,10 @@ reason - within it, items are ordered newest first too. Everything from
 
 ## Status and scope
 
-**1.0.0 shipped 2026-09-14; 1.0.1/1.0.2/1.0.3 (patch releases) shipped
-2026-09-17/2026-09-21/2026-09-21** - see `docs/release-history.md`/
-`CHANGELOG.md` for what actually shipped in each release. Every milestone
+**1.0.0 shipped 2026-09-14; the current release is `1.0.21`
+(2026-12-19)**, every release since 1.0.0 a patch release - see
+`docs/release-history.md`/`CHANGELOG.md` for what actually shipped in
+each release. Every milestone
 through `1.0.0` below is complete and verified; current work now lives
 entirely in the "Post-1.0 / Future" section immediately below.
 
@@ -54,6 +55,29 @@ features without weakening RootGuard's validation, recovery, or appliance
 security model. This work is explicitly deferred until after 1.0 and carries no
 current release commitment ([#186](https://github.com/foxly-it/rootguard/issues/186)).
 
+- [x] Check the Alpine pins on every published architecture
+      ([#874](https://github.com/foxly-it/rootguard/pull/874)) - from
+      2026-12-15 to 2026-12-23 Alpine's aarch64 builders published
+      nothing, the amd64-only check moved BusyBox to an x86_64-only build,
+      and the bot's PR (#872) broke the arm64 build. The checker now asks
+      `linux/amd64` and `linux/arm64` (QEMU) and leaves a pin alone as
+      `SKEW` while they disagree.
+- [x] AdGuard Home v1.0
+      ([#794](https://github.com/foxly-it/rootguard/pull/794), `1.0.15`;
+      v1.0.1 since `1.0.19`) - verified against the AdGuard API calls
+      RootGuard makes, the protected UI behind `/adguard-ui/`, and an
+      upgrade from v0.107.80 with rollback (schema 35 isn't readable by
+      v0.107.x, so the rollback restores the pre-update backup).
+      `ci-adguard-compat.yml` re-runs this weekly against v1.0.1, the beta
+      channel and v0.107.80.
+- [x] Test the operator's upgrade path end to end
+      ([#814](https://github.com/foxly-it/rootguard/pull/814), `1.0.14`) -
+      found 2026-11-11 (#809): every Unbound update through the Docker
+      proxy had failed since September, and no test noticed.
+      `upgrade-journey.yml` now installs an older published release daily
+      and takes every update the WebGUI offers through its API and the
+      real Docker proxy: from the previous release on amd64, from three
+      releases back on arm64.
 - [x] Security releases without waiting for a manual cut
       ([#772](https://github.com/foxly-it/rootguard/issues/772)) - daily,
       `security-release.yml` scans the latest published release's images;
@@ -259,8 +283,10 @@ current release commitment ([#186](https://github.com/foxly-it/rootguard/issues/
       target-list entry - e.g. Core recreating it directly against the
       real socket during a narrow, explicitly-privileged maintenance
       window, bypassing docker-proxy's own request path for that one
-      operation only. Manual remediation for an already-affected install
-      documented in `docs/release-history.md`'s `1.0.3` entry.
+      operation only. Manual remediation for an already-affected install:
+      "Updating the Docker proxy by hand" in `docs-site/docs/operations.md`
+      (tested 2026-12-25; the command in `docs/release-history.md`'s
+      `1.0.3` entry left the old proxy running, see the correction there).
 - [ ] Give self-update a real compose-topology migration path. Today it only
       ever swaps container *images* in place against whatever
       `compose.release.yaml` already exists on disk (documented in

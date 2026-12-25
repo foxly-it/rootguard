@@ -14,9 +14,20 @@ DNS, then upgrades Core and WebApp in place through the real control-plane
 updater - never a synthetic fixture - to the version being published, and
 verifies the running images and DNS resolution afterward.
 
-Scoped to N-1 -> N: RootGuard is pre-1.0 and doesn't yet promise
-compatibility further back than the one release directly before the
-current one.
+Since `1.0.14` (#814) `upgrade-journey.yml` also tests the path an
+operator actually takes, daily against the published releases: it
+installs an older release, signs in, and takes every update the WebGUI
+offers through its own API and the real Docker proxy - Core and WebApp,
+Updater and Attestation Proxy, then the data plane - up to the newest
+release. One leg starts from the
+release directly before the newest (Linux `amd64`), one from three
+releases back (Linux `arm64`), because the WebGUI always offers the
+newest release and operators do skip versions.
+
+Further back than that nothing is tested automatically. Releases before
+`1.0.5` are never picked: upgrading from them needs a manual Docker-proxy
+refresh first (`scripts/ci/upgrade-prerequisites.txt`, procedure in
+`docs-site/docs/operations.md`, "Updating the Docker proxy by hand").
 
 See [upgrading-to-1.0.md](upgrading-to-1.0.md) for what's specific to
 landing on `1.0.0` itself, including where this general path doesn't

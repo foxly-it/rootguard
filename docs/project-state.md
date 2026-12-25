@@ -1,10 +1,15 @@
 # RootGuard project state
 
-Last updated: 2026-09-22
+Last updated: 2026-12-25
 
-**1.0.0 shipped 2026-09-14; 1.0.1/1.0.2/1.0.3 (patch releases) shipped
-2026-09-17/2026-09-21/2026-09-21.** `1.0.3` was an emergency follow-up to
-`1.0.2` the same day - see `docs/release-history.md` for why.
+**Current release: `1.0.21` (2026-12-19).** 1.0.0 shipped 2026-09-14;
+everything since is a patch release - mostly security maintenance, plus
+AdGuard Home v1.0 in `1.0.15` and the daily upgrade journey since
+`1.0.14`. `docs/release-history.md` ("Release status") sums up what
+matters for operators from `1.0.7` on; `CHANGELOG.md` has every change.
+1.0.1/1.0.2/1.0.3 shipped 2026-09-17/2026-09-21/2026-09-21; `1.0.3` was
+an emergency follow-up to `1.0.2` the same day - see
+`docs/release-history.md` for why.
 Every milestone this file's own "Remaining production milestones" section
 below once tracked is now complete - see `ROADMAP.md`'s own `1.0.0`
 section (kept current) for the authoritative checklist, and
@@ -1534,7 +1539,15 @@ of just fixing them again, built prevention for each:
   `scripts/check-alpine-pins.sh` over the exact `apk add` pins in Core,
   Updater and Blockpage - final-stage base resolved from `FROM` or its
   `ARG` default, newest build read via `apk policy` inside that base -
-  and puts both checkers' fixes into the same PR.
+  and puts both checkers' fixes into the same PR. It runs every 6 hours
+  since #776, and its PRs merge themselves once CI is green (#727).
+  Since #874 (2026-12-19) the Alpine check asks every published
+  platform's variant of the base (`linux/amd64`, `linux/arm64` under
+  QEMU): when the architectures disagree on the newest build, as during
+  Alpine's aarch64 builder stall from 2026-12-15 to 2026-12-23 that broke
+  the bot's #872, the pin stays and the run reports `SKEW` as a warning
+  instead of moving it. The fix step only runs on `main`, so a dispatch
+  from another branch just reports.
 
 **2026-08-18, same day:** `site/docs.html`'s preflight step and "Port 53
 is already in use" FAQ entry only described the old `docker ps`-based

@@ -22,7 +22,7 @@ Before it is published, every release goes through a guarded end-to-end test on 
 | Linux, GitHub-hosted runner (Ubuntu 24.04) | `arm64` | Native automated runner | Every release |
 | Docker Desktop 4.x on macOS | Apple Silicon / `arm64` | Same portable verifier, run by hand | Last 2026-07-28 |
 
-Upgrade (a real upgrade from the release directly before, through the control-plane updater) and backup/restore (a real export → teardown → fresh install → restore cycle) run on the same native `amd64`/`arm64` matrix, not just clean install.
+Upgrade (a real upgrade from the release directly before, through the control-plane updater) and backup/restore (a real export → teardown → fresh install → restore cycle) run on the same native `amd64`/`arm64` matrix, not just clean install. On top of that, a daily upgrade journey installs an older published release exactly as it shipped and takes every update the WebGUI offers - Core and WebApp, Updater, Attestation Proxy, then AdGuard Home, Unbound and the block page - through the real Docker proxy: on `amd64` from the release directly before the newest one, on `arm64` from three releases back.
 
 **Supported platforms:**
 
@@ -37,7 +37,7 @@ Bare-metal/systemd installs and multi-node deployments are deliberately unsuppor
 
 No hard minimum is enforced by the installer, but the full stack (Core, WebApp, Updater, AdGuard Home, Unbound) already runs comfortably at 1 vCPU / 2 GB RAM under light load. Practical recommendation: **2 vCPU, 2 GB RAM** as a comfortable floor for a real household network.
 
-**Known limitations:** single-node only, no high availability; only the upgrade from the release directly before is tested automatically, while the WebGUI update always offers the newest release - if you are several versions behind, read the release notes of the versions you skip first; restore is a clean-replacement operation, not an in-place merge.
+**Known limitations:** single-node only, no high availability; the WebGUI update always offers the newest release, and upgrades from the release directly before and from three releases back are tested automatically - if you are further behind, read the release notes of the versions you skip first (installations on 1.0.4 or older need a one-time manual step on the Docker proxy first, see [Operations](operations.md#docker-proxy)); restore is a clean-replacement operation, not an in-place merge.
 
 ## Installation
 

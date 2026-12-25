@@ -22,7 +22,7 @@ Jedes Release durchläuft vor der Veröffentlichung einen geschützten Ende-zu-E
 | Linux, GitHub-gehosteter Runner (Ubuntu 24.04) | `arm64` | Nativer automatischer Runner | Bei jedem Release |
 | Docker Desktop 4.x auf macOS | Apple Silicon / `arm64` | Derselbe portable Prüfer, von Hand | Zuletzt 2026-07-28 |
 
-Upgrade (ein echtes Upgrade von der direkten Vorversion über den Control-Plane-Updater) und Backup/Restore (echter Export → Teardown → Neuinstallation → Restore) laufen auf derselben nativen `amd64`/`arm64`-Matrix, nicht nur die Neuinstallation.
+Upgrade (ein echtes Upgrade von der direkten Vorversion über den Control-Plane-Updater) und Backup/Restore (echter Export → Teardown → Neuinstallation → Restore) laufen auf derselben nativen `amd64`/`arm64`-Matrix, nicht nur die Neuinstallation. Zusätzlich installiert eine tägliche Upgrade-Reise ein älteres veröffentlichtes Release genau so, wie es erschienen ist, und übernimmt jedes Update, das die WebGUI anbietet - Core und WebApp, Updater, Attestation-Proxy, dann AdGuard Home, Unbound und die Blockseite - über den echten Docker-Proxy: auf `amd64` von der Version direkt vor der neuesten, auf `arm64` von drei Versionen davor.
 
 **Unterstützte Plattformen:**
 
@@ -37,7 +37,7 @@ Bare-Metal-/systemd-Installationen und Multi-Node-Deployments sind bewusst nicht
 
 Der Installer erzwingt kein hartes Minimum, aber komfortabel läuft der volle Stack (Core, WebApp, Updater, AdGuard Home, Unbound) bereits mit 1 vCPU / 2 GB RAM bei leichter Last. Praktische Empfehlung: **2 vCPU, 2 GB RAM** als Grundausstattung für ein reales Heimnetzwerk.
 
-**Bekannte Grenzen:** nur Single-Node ohne Hochverfügbarkeit; automatisch getestet wird nur das Upgrade von der direkten Vorversion, das Update in der WebGUI bietet aber immer das neueste Release an - wer mehrere Versionen zurückliegt, liest vorher die Release-Hinweise der übersprungenen Versionen; Restore ist eine Clean-Replacement-Operation, kein In-Place-Merge.
+**Bekannte Grenzen:** nur Single-Node ohne Hochverfügbarkeit; das Update in der WebGUI bietet immer das neueste Release an, automatisch getestet werden Upgrades von der direkten Vorversion und von drei Versionen davor - wer weiter zurückliegt, liest vorher die Release-Hinweise der übersprungenen Versionen (Installationen auf 1.0.4 oder älter brauchen vorher einen einmaligen Handgriff am Docker-Proxy, siehe [Betrieb](operations.md#docker-proxy)); Restore ist eine Clean-Replacement-Operation, kein In-Place-Merge.
 
 ## Installation
 
