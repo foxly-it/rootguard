@@ -80,14 +80,14 @@ LABEL org.opencontainers.image.title="RootGuard Blockpage" \
 #
 # Found live, 2026-12-18 (#871): the x86_64 mirror dropped 1.37.0-r31 for
 # r34, breaking the build. r34 also fixes CVE-2026-38754 (r32) and
-# CVE-2026-124747 (busybox wget), but exists for x86_64 only: Alpine's
-# aarch64 builders have published nothing since 2026-12-15, so aarch64
-# still serves r31 and no single pin installs on both. The busybox pins
-# are out until aarch64 catches up, the base's r30 stays, and
-# .trivyignore.yaml carries short exceptions for its three findings. Put
-# busybox, busybox-binsh and ssl_client back with the newest build both
-# architectures serve, and drop the exceptions.
+# CVE-2026-124747 (busybox wget), but existed for x86_64 only: Alpine's
+# aarch64 builders published nothing from 2026-12-15 to 2026-12-23, so no
+# single pin installed on both, and the pins came out behind short
+# .trivyignore.yaml exceptions (#873). Both indexes have served r34 since
+# 2026-12-23: pinned again on 2026-12-25, exceptions gone.
 RUN apk add --no-cache --upgrade \
+        busybox=1.37.0-r34 \
+        busybox-binsh=1.37.0-r34 \
         c-ares=1.34.9-r0 \
         curl=8.23.0-r0 \
         libcurl=8.23.0-r0 \
@@ -100,6 +100,7 @@ RUN apk add --no-cache --upgrade \
         musl-utils=1.2.5-r24 \
         nghttp2-libs=1.69.0-r0 \
         pcre2=10.49-r0 \
+        ssl_client=1.37.0-r34 \
         tiff=4.7.2-r0
 
 RUN rm -f /etc/nginx/conf.d/default.conf
