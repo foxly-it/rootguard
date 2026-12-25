@@ -22,7 +22,7 @@ import { formatBytes } from "../utils/format";
 import { healthLabel, runtimeTone, type Translate } from "../utils/serviceHealth";
 
 export default function Stack() {
-  const { t, formatDate } = useI18n();
+  const { locale, t, formatDate } = useI18n();
   const {
     updates,
     controlPlane,
@@ -274,12 +274,12 @@ export default function Stack() {
         <div className="manual-cleanup-heading">
           <span><Trash2 size={19} /></span>
           <div><span className="stack-eyebrow">{t("stack.cleanupEyebrow")}</span><h2>{t("stack.cleanupTitle")}</h2><p>{t("stack.cleanupIntro")}</p></div>
-          {cleanup && <strong>{formatBytes(cleanup.estimated_bytes)}<small>{t("stack.cleanupEstimate")}</small></strong>}
+          {cleanup && <strong>{formatBytes(cleanup.estimated_bytes, locale)}<small>{t("stack.cleanupEstimate")}</small></strong>}
         </div>
         {!cleanup ? (
           <div className="maintenance-preview-closed"><p>{t("stack.cleanupOnDemand")}</p><button className="rg-button rg-button-secondary" type="button" disabled={busy} onClick={refreshCleanupPreview}><Trash2 size={15} /> {t("stack.cleanupPreview")}</button></div>
         ) : <>
-          {cleanup.resources.length ? <div className="manual-cleanup-list">{cleanup.resources.map((resource) => <article key={`${resource.kind}-${resource.id}`}><span>{t(`stack.cleanupKind.${resource.kind}`)}</span><code title={resource.id}>{resource.kind === "image" ? shortID(resource.id) : resource.id}</code><strong>{formatBytes(resource.estimated_bytes)}</strong></article>)}</div> : <p className="manual-cleanup-empty">{t("stack.cleanupEmpty")}</p>}
+          {cleanup.resources.length ? <div className="manual-cleanup-list">{cleanup.resources.map((resource) => <article key={`${resource.kind}-${resource.id}`}><span>{t(`stack.cleanupKind.${resource.kind}`)}</span><code title={resource.id}>{resource.kind === "image" ? shortID(resource.id) : resource.id}</code><strong>{formatBytes(resource.estimated_bytes, locale)}</strong></article>)}</div> : <p className="manual-cleanup-empty">{t("stack.cleanupEmpty")}</p>}
           {!!cleanup.skipped?.length && <p className="manual-cleanup-note">{t("stack.cleanupProtected", { count: cleanup.skipped.length })}</p>}
           <div className="manual-cleanup-actions"><button className="rg-button rg-button-secondary" type="button" disabled={busy || runningCleanup} onClick={refreshCleanupPreview}><RefreshCw size={15} /> {t("stack.cleanupRefresh")}</button><button className="rg-button rg-button-danger" type="button" disabled={busy || runningCleanup || !cleanup.resources.length} onClick={startManualCleanup}>{runningCleanup ? <LoaderCircle className="spin" size={15} /> : <Trash2 size={15} />} {t("stack.cleanupRun")}</button></div>
         </>}

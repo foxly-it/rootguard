@@ -18,7 +18,7 @@ import {
   Waypoints,
 } from "lucide-react";
 import { type ServiceInfo } from "../api/client";
-import { formatBytes } from "../utils/format";
+import { formatBytes, formatInteger, formatPercent } from "../utils/format";
 import "../styles/dashboard.css";
 import { useI18n } from "../i18n";
 import { useOverviewData } from "../hooks/useOverviewData";
@@ -74,6 +74,11 @@ export default function Overview() {
   const bindAddress = installation?.config
     ? `${installation.config.dns_bind_address}:${installation.config.dns_port}`
     : t("overview.notConfigured");
+  const format = useMemo(() => ({
+    bytes: (value: number) => formatBytes(value, locale),
+    integer: (value: number) => formatInteger(value, locale),
+    percent: (value: number) => formatPercent(value, locale),
+  }), [locale]);
 
   const headline = useMemo(() => {
     if (installation?.state === "deploying") return t("overview.headline.deploying");
@@ -136,53 +141,53 @@ export default function Overview() {
         <SparkMetric
           icon={<Cpu />}
           label={t("overview.cpu")}
-          display={dashboard?.docker.metrics_available ? formatCPU(dashboard.docker.cpu) : t("overview.metricUnavailable")}
+          display={dashboard?.docker.metrics_available ? format.percent(dashboard.docker.cpu) : t("overview.metricUnavailable")}
           history={cpuHistory}
           detail={t("overview.cpuHelp")}
           available={dashboard?.docker.metrics_available === true}
-          formatValue={formatCPU}
+          formatValue={format.percent}
           t={t}
         />
         <SparkMetric
           icon={<MemoryStick />}
           label={t("overview.memory")}
-          display={dashboard?.docker.metrics_available ? formatBytes(dashboard.docker.memory) : t("overview.metricUnavailable")}
+          display={dashboard?.docker.metrics_available ? format.bytes(dashboard.docker.memory) : t("overview.metricUnavailable")}
           history={memoryHistory}
           detail={t("overview.memoryHelp")}
           available={dashboard?.docker.metrics_available === true}
-          formatValue={formatBytes}
+          formatValue={format.bytes}
           t={t}
         />
         <SparkMetric
           icon={<Activity />}
           label={t("overview.queries")}
-          display={adGuard?.stats_available ? formatInteger(adGuard.queries) : t("overview.metricUnavailable")}
+          display={adGuard?.stats_available ? format.integer(adGuard.queries) : t("overview.metricUnavailable")}
           history={queriesHistory}
           detail={t("overview.statisticsPeriod")}
           available={adGuard?.stats_available === true}
-          formatValue={formatInteger}
+          formatValue={format.integer}
           t={t}
         />
         <SparkMetric
           icon={<Ban />}
           label={t("overview.blocked")}
-          display={adGuard?.stats_available ? formatInteger(adGuard.blocked) : t("overview.metricUnavailable")}
+          display={adGuard?.stats_available ? format.integer(adGuard.blocked) : t("overview.metricUnavailable")}
           history={blockedHistory}
           detail={t("overview.statisticsPeriod")}
           available={adGuard?.stats_available === true}
           tone="danger"
-          formatValue={formatInteger}
+          formatValue={format.integer}
           t={t}
         />
         <SparkMetric
           icon={<Filter />}
           label={t("overview.blockRate")}
-          display={adGuard?.stats_available ? formatBlockRate(adGuard.blocked, adGuard.queries) : t("overview.metricUnavailable")}
+          display={adGuard?.stats_available ? format.percent(blockRatePercent(adGuard.blocked, adGuard.queries)) : t("overview.metricUnavailable")}
           history={blockRateHistory}
           detail={t("overview.statisticsPeriod")}
           available={adGuard?.stats_available === true}
           tone="accent"
-          formatValue={formatCPU}
+          formatValue={format.percent}
           t={t}
         />
       </section>
@@ -399,16 +404,4 @@ function PanelHeading({ eyebrow, title }: { eyebrow: string; title: string }) {
       <div><span>{eyebrow}</span><h2>{title}</h2></div>
     </div>
   );
-}
-
-function formatCPU(value: number) {
-  return `${value.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
-}
-
-function formatInteger(value: number) {
-  return value.toLocaleString();
-}
-
-function formatBlockRate(blocked: number, queries: number) {
-  return `${blockRatePercent(blocked, queries).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
 }

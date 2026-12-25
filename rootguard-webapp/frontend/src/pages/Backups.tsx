@@ -18,7 +18,16 @@ import { formatBytes } from "../utils/format";
 import "../styles/stack.css";
 
 export default function Backups() {
-  const { t, formatDate } = useI18n();
+  const { locale, t, formatDate } = useI18n();
+  const size = (value: number) => formatBytes(value, locale);
+  // Core lists every service its update manager handles, so a component
+  // that gains update support shows up here before the UI knows its name.
+  // Found 2026-12-25: the Blockpage card showed the raw message key.
+  const serviceLabel = (service: string, count: number) => {
+    const key = `stack.backupService.${service}`;
+    const label = t(key, { count });
+    return label === key ? t("stack.backupServiceOther", { service, count }) : label;
+  };
   const [backups, setBackups] = useState<BackupStatus | null>(null);
   const [updates, setUpdates] = useState<UpdateStatus | null>(null);
   const [retentionDraft, setRetentionDraft] = useState<number | null>(null);
@@ -152,16 +161,16 @@ export default function Backups() {
             </div>
           </div>
           <div className="backup-usage-grid">
-            <article><strong>{formatBytes(backups.managed_bytes)}</strong><span>{t("stack.backupManaged", { count: backups.count })}</span></article>
+            <article><strong>{size(backups.managed_bytes)}</strong><span>{t("stack.backupManaged", { count: backups.count })}</span></article>
             {backups.services.map((service) => (
               <article key={service.service}>
-                <strong>{formatBytes(service.bytes)}</strong>
-                <span>{t(`stack.backupService.${service.service}`, { count: service.count })}</span>
+                <strong>{size(service.bytes)}</strong>
+                <span>{serviceLabel(service.service, service.count)}</span>
                 <small>{service.newest_at ? t("stack.backupNewest", { date: formatDate(service.newest_at) }) : t("stack.backupNone")}</small>
               </article>
             ))}
           </div>
-          {backups.unmanaged_bytes > 0 && <p className="backup-retention-warning">{t("stack.backupUnmanaged", { size: formatBytes(backups.unmanaged_bytes) })}</p>}
+          {backups.unmanaged_bytes > 0 && <p className="backup-retention-warning">{t("stack.backupUnmanaged", { size: size(backups.unmanaged_bytes) })}</p>}
           {backups.last_error && <p className="backup-retention-warning">{t("stack.backupPruneError", { error: backups.last_error })}</p>}
           <div className="backup-retention-control">
             <label>
@@ -217,7 +226,7 @@ export default function Backups() {
           <button className="rg-button rg-button-secondary" type="button" disabled={busy || !restoreFile || restorePassphrase.length < 12} onClick={previewRestore}>{restoring ? <LoaderCircle className="spin" size={15} /> : <Archive size={15} />} {t("stack.restorePreview")}</button>
         </div>
         {restorePreview && <div className="restore-preview">
-          <p>{t("stack.restoreSummary", { date: formatDate(restorePreview.created_at), count: restorePreview.file_count, size: formatBytes(restorePreview.expanded_bytes) })}</p>
+          <p>{t("stack.restoreSummary", { date: formatDate(restorePreview.created_at), count: restorePreview.file_count, size: size(restorePreview.expanded_bytes) })}</p>
           <div className="encrypted-export-fields">
             <label><span>{t("stack.restoreAddress")}</span><input value={restorePreview.preflight.config.dns_bind_address} onChange={(event) => setRestorePreview({...restorePreview, preflight: {...restorePreview.preflight, ready: false, config: {...restorePreview.preflight.config, dns_bind_address: event.target.value}}})} /></label>
             <label><span>{t("stack.restorePort")}</span><input type="number" min={1} max={65535} value={restorePreview.preflight.config.dns_port} onChange={(event) => {

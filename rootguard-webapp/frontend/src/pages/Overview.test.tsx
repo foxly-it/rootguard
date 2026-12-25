@@ -91,6 +91,28 @@ describe("Overview page", () => {
     }
   });
 
+  // Found 2026-12-25: CPU and block rate used toLocaleString(undefined) and
+  // memory used toFixed, so they followed the system, not the UI language.
+  // Both languages are checked so the test fails on any system locale.
+  it.each([
+    ["de", "12,5 %", "10,0 %", "1,00 KiB"],
+    ["en", "12.5 %", "10.0 %", "1.00 KiB"],
+  ])("formats metrics in the chosen UI language (%s), not the system's", async (locale, cpu, blockRate, memory) => {
+    window.localStorage.setItem("rootguard.locale", locale);
+    vi.useFakeTimers();
+    try {
+      renderPage();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5_000);
+      });
+      expect(screen.getAllByText(cpu).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(blockRate).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(memory).length).toBeGreaterThan(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("restarts a service via its card button", async () => {
     renderPage();
     await waitFor(() => expect(screen.getByText("AdGuard Home")).toBeInTheDocument());
