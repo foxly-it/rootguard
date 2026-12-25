@@ -782,7 +782,40 @@ func (m *Manager) configuredAdGuardImage(config Config) string {
 	return m.adGuardImage
 }
 
-const adGuardContainer = "rootguard-adguard"
+const (
+	adGuardContainer   = "rootguard-adguard"
+	unboundContainer   = "rootguard-unbound"
+	blockpageContainer = "rootguard-blockpage"
+
+	imageVersionLabel = "org.opencontainers.image.version"
+	imageCreatedLabel = "org.opencontainers.image.created"
+)
+
+// runningImageNewerThan returns the image container runs, plus the label
+// values compared, when newer orders that label of the running image after
+// the same label of candidate. image is empty when there is nothing to keep:
+// no such container, the same image as candidate, a failed lookup, or label
+// values newer can't compare.
+func (m *Manager) runningImageNewerThan(ctx context.Context, container, candidate, label string, newer func(running, candidate string) bool) (image, runningValue, candidateValue string) {
+	// "container inspect", not bare "inspect": see waitForUnbound.
+	output, err := m.run(ctx, "container", "inspect", "--format", `{{.Config.Image}}|{{index .Config.Labels "`+label+`"}}`, container)
+	if err != nil {
+		return "", "", ""
+	}
+	runningImage, runningValue, ok := strings.Cut(strings.TrimSpace(string(output)), "|")
+	if !ok || runningImage == "" || runningImage == candidate {
+		return "", "", ""
+	}
+	output, err = m.run(ctx, "image", "inspect", "--format", `{{index .Config.Labels "`+label+`"}}`, candidate)
+	if err != nil {
+		return "", "", ""
+	}
+	runningValue, candidateValue = strings.TrimSpace(runningValue), strings.TrimSpace(string(output))
+	if !newer(runningValue, candidateValue) {
+		return "", "", ""
+	}
+	return runningImage, runningValue, candidateValue
+}
 
 // keepNewerRunningAdGuard returns the image of the AdGuard Home container
 // that is already running when it is newer than candidate, and candidate
@@ -805,26 +838,64 @@ const adGuardContainer = "rootguard-adguard"
 // restore), or a missing or non-semver label. A channel switch to an older
 // beta therefore keeps the newer running build until the channel catches up.
 func (m *Manager) keepNewerRunningAdGuard(ctx context.Context, candidate string) string {
-	// "container inspect", not bare "inspect": see waitForUnbound.
-	output, err := m.run(ctx, "container", "inspect", "--format", `{{.Config.Image}}|{{index .Config.Labels "org.opencontainers.image.version"}}`, adGuardContainer)
-	if err != nil {
+	runningImage, runningLabel, candidateLabel := m.runningImageNewerThan(ctx, adGuardContainer, candidate, imageVersionLabel, newerVersion)
+	if runningImage == "" {
 		return candidate
 	}
-	runningImage, runningLabel, ok := strings.Cut(strings.TrimSpace(string(output)), "|")
-	runningVersion := semverFromLabel(runningLabel)
-	if !ok || runningImage == "" || runningImage == candidate || runningVersion == "" {
-		return candidate
-	}
-	output, err = m.run(ctx, "image", "inspect", "--format", `{{index .Config.Labels "org.opencontainers.image.version"}}`, candidate)
-	if err != nil {
-		return candidate
-	}
-	candidateVersion := semverFromLabel(string(output))
-	if candidateVersion == "" || semver.Compare(candidateVersion, runningVersion) >= 0 {
-		return candidate
-	}
-	log.Printf("installer: keeping AdGuard Home %s (%s) instead of the configured %s (%s): AdGuard cannot read a configuration a newer version has migrated", runningVersion, runningImage, candidateVersion, candidate)
+	log.Printf("installer: keeping AdGuard Home %s (%s) instead of the configured %s (%s): AdGuard cannot read a configuration a newer version has migrated", semverFromLabel(runningLabel), runningImage, semverFromLabel(candidateLabel), candidate)
 	return runningImage
+}
+
+// newerVersion reports whether running is a higher semantic version than
+// candidate. Either label failing to parse means "not newer".
+func newerVersion(running, candidate string) bool {
+	runningVersion, candidateVersion := semverFromLabel(running), semverFromLabel(candidate)
+	return runningVersion != "" && candidateVersion != "" && semver.Compare(runningVersion, candidateVersion) > 0
+}
+
+// keepNewerRunningRelease does for RootGuard's own Unbound and Blockpage
+// images what keepNewerRunningAdGuard does for AdGuard Home: it returns the
+// image container already runs when that image was built after candidate,
+// and candidate otherwise.
+//
+// Found 2026-12-25 on the test VM: setup run again on an installed stack (to
+// publish DNS on the LAN and turn on the blockpage) recreated Unbound and the
+// Blockpage from the installation's pins, which self-update never rewrites.
+// Both went from 1.0.21 back to 1.0.10 and stayed there until the next
+// update check offered 1.0.21 again. No outage, unlike AdGuard, but a silent
+// rollback of every fix in between.
+//
+// The build time decides, not the version label: Unbound's label carries the
+// resolver's own version (1.25.2 in every release from 1.0.0 to 1.0.22), and
+// every release image carries org.opencontainers.image.created from
+// release-alpha.yml, each release being built from a later commit. Anything
+// that doesn't compare keeps candidate: no container yet (first install,
+// restore), the same image, or a label that isn't an RFC 3339 time (a local
+// build says "unknown"). The kept image must be digest-pinned, because
+// verifyStackAttestation checks it next and refuses anything else. The
+// updater always records a digest reference.
+func (m *Manager) keepNewerRunningRelease(ctx context.Context, container, candidate string) string {
+	runningImage, runningBuilt, candidateBuilt := m.runningImageNewerThan(ctx, container, candidate, imageCreatedLabel, builtLater)
+	if runningImage == "" {
+		return candidate
+	}
+	if !strings.Contains(runningImage, "@sha256:") {
+		log.Printf("installer: %s runs %s (built %s), newer than the configured %s (built %s), but without a digest attestation can't verify it, so the configured image is used", container, runningImage, runningBuilt, candidate, candidateBuilt)
+		return candidate
+	}
+	log.Printf("installer: keeping %s (built %s) for %s instead of the configured %s (built %s): an update installed a newer release than the installation's pins", runningImage, runningBuilt, container, candidate, candidateBuilt)
+	return runningImage
+}
+
+// builtLater reports whether running is a later RFC 3339 time than
+// candidate. Either value failing to parse means "not later".
+func builtLater(running, candidate string) bool {
+	runningTime, err := time.Parse(time.RFC3339, running)
+	if err != nil {
+		return false
+	}
+	candidateTime, err := time.Parse(time.RFC3339, candidate)
+	return err == nil && runningTime.After(candidateTime)
 }
 
 // semverFromLabel normalizes an image version label such as "v1.0.0" or
@@ -969,12 +1040,14 @@ func digestFromPullOutput(repo string, output []byte) (string, bool) {
 // point at if it moves in between. Must be called after the "pull" step
 // succeeds (the digest lookup needs the image present locally) and before
 // "create"/"start" so containers are actually built from the pinned
-// reference, not the original tag-based compose file.
+// reference, not the original tag-based compose file. On an installed stack
+// every service keeps a newer image an update already installed (see
+// keepNewerRunningRelease and keepNewerRunningAdGuard).
 func (m *Manager) resolveAndPinDigests(ctx context.Context, config Config) (composePath, unboundImage, blockpageImage string, err error) {
-	unboundImage = m.resolveDigest(ctx, m.unboundImage)
+	unboundImage = m.keepNewerRunningRelease(ctx, unboundContainer, m.resolveDigest(ctx, m.unboundImage))
 	blockpageImage = m.blockpageImage
 	if config.BlockpageEnabled {
-		blockpageImage = m.resolveDigest(ctx, m.blockpageImage)
+		blockpageImage = m.keepNewerRunningRelease(ctx, blockpageContainer, m.resolveDigest(ctx, m.blockpageImage))
 	}
 	adGuardImage := m.keepNewerRunningAdGuard(ctx, m.configuredAdGuardImage(config))
 	composePath, err = m.writeComposeWithAdGuard(config, unboundImage, adGuardImage, blockpageImage)

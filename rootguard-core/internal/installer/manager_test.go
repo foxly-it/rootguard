@@ -144,6 +144,109 @@ func TestResolveAndPinDigestsWritesTheKeptAdGuardImage(t *testing.T) {
 	}
 }
 
+const (
+	testUnbound1010   = "ghcr.io/foxly-it/rootguard-unbound:1.0.10@sha256:1010000000000000000000000000000000000000000000000000000000000000"
+	testUnbound1021   = "ghcr.io/foxly-it/rootguard-unbound@sha256:1021000000000000000000000000000000000000000000000000000000000000"
+	testUnbound1022   = "ghcr.io/foxly-it/rootguard-unbound:1.0.22@sha256:1022000000000000000000000000000000000000000000000000000000000000"
+	testBlockpage1010 = "ghcr.io/foxly-it/rootguard-blockpage:1.0.10@sha256:b010000000000000000000000000000000000000000000000000000000000000"
+	testBlockpage1021 = "ghcr.io/foxly-it/rootguard-blockpage@sha256:b021000000000000000000000000000000000000000000000000000000000000"
+
+	// The real build times of those releases (org.opencontainers.image.created).
+	built1010 = "2026-11-05T15:45:48Z"
+	built1021 = "2026-12-19T09:59:46Z"
+	built1022 = "2026-12-25T15:07:30Z"
+)
+
+// releaseBuildRun fakes the lookups keepNewerRunningRelease makes. running
+// maps a container name to "<Config.Image>|<created label>"; a missing entry
+// means no such container.
+func releaseBuildRun(running map[string]string) CommandRunner {
+	built := map[string]string{
+		testUnbound1010: built1010, testUnbound1021: built1021, testUnbound1022: built1022,
+		testBlockpage1010: built1010, testBlockpage1021: built1021,
+		"ghcr.io/foxly-it/rootguard-unbound:dev": "unknown",
+	}
+	return func(_ context.Context, arguments ...string) ([]byte, error) {
+		last := arguments[len(arguments)-1]
+		joined := strings.Join(arguments, " ")
+		switch {
+		case arguments[0] == "container" && arguments[1] == "inspect" && strings.Contains(joined, imageCreatedLabel):
+			value, ok := running[last]
+			if !ok {
+				return []byte("Error: No such container: " + last), errors.New("exit status 1")
+			}
+			return []byte(value + "\n"), nil
+		case arguments[0] == "image" && arguments[1] == "inspect" && strings.Contains(joined, imageCreatedLabel):
+			return []byte(built[last] + "\n"), nil
+		}
+		return []byte("ok"), nil
+	}
+}
+
+// TestRedeployNeverTakesUnboundOrBlockpageBackToAnOlderRelease covers
+// keepNewerRunningRelease: setup run again on an installed stack took Unbound
+// and the Blockpage from 1.0.21 back to the install-day 1.0.10 pins.
+func TestRedeployNeverTakesUnboundOrBlockpageBackToAnOlderRelease(t *testing.T) {
+	tests := map[string]struct {
+		container, candidate, running, want string
+	}{
+		"redeploy keeps the updated Unbound":         {container: unboundContainer, candidate: testUnbound1010, running: testUnbound1021 + "|" + built1021, want: testUnbound1021},
+		"redeploy keeps the updated Blockpage":       {container: blockpageContainer, candidate: testBlockpage1010, running: testBlockpage1021 + "|" + built1021, want: testBlockpage1021},
+		"a newer configured image still upgrades":    {container: unboundContainer, candidate: testUnbound1022, running: testUnbound1021 + "|" + built1021, want: testUnbound1022},
+		"the same image keeps the configured pin":    {container: unboundContainer, candidate: testUnbound1022, running: testUnbound1022 + "|" + built1022, want: testUnbound1022},
+		"no container yet uses the configured image": {container: unboundContainer, candidate: testUnbound1010, running: "", want: testUnbound1010},
+		"an unparsable build time changes nothing":   {container: unboundContainer, candidate: testUnbound1010, running: testUnbound1021 + "|unknown", want: testUnbound1010},
+		"an unlabelled candidate changes nothing":    {container: unboundContainer, candidate: "ghcr.io/foxly-it/rootguard-unbound:dev", running: testUnbound1021 + "|" + built1021, want: "ghcr.io/foxly-it/rootguard-unbound:dev"},
+		"a newer image without digest is not kept":   {container: unboundContainer, candidate: testUnbound1010, running: "ghcr.io/foxly-it/rootguard-unbound:1.0.21|" + built1021, want: testUnbound1010},
+		"unknown output changes nothing":             {container: unboundContainer, candidate: testUnbound1010, running: "healthy", want: testUnbound1010},
+	}
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			running := map[string]string{}
+			if test.running != "" {
+				running[test.container] = test.running
+			}
+			manager := NewManager(Options{DataDir: t.TempDir(), Run: releaseBuildRun(running)})
+			if got := manager.keepNewerRunningRelease(context.Background(), test.container, test.candidate); got != test.want {
+				t.Fatalf("got %s, want %s", got, test.want)
+			}
+		})
+	}
+}
+
+// TestResolveAndPinDigestsKeepsUpdatedReleaseImages proves the redeploy path
+// writes the kept Unbound and Blockpage images into the stack definition and
+// hands exactly those to the attestation check.
+func TestResolveAndPinDigestsKeepsUpdatedReleaseImages(t *testing.T) {
+	manager := NewManager(Options{
+		DataDir: t.TempDir(), UnboundImage: testUnbound1010, BlockpageImage: testBlockpage1010, AdGuardImage: testAdGuard100,
+		DNSNetworkCIDR: "172.29.53.0/24",
+		Run: releaseBuildRun(map[string]string{
+			unboundContainer:   testUnbound1021 + "|" + built1021,
+			blockpageContainer: testBlockpage1021 + "|" + built1021,
+		}),
+	})
+	path, unboundImage, blockpageImage, err := manager.resolveAndPinDigests(context.Background(), Config{DNSBindAddress: "192.168.1.2", DNSPort: 53, AdGuardChannel: "stable", BlockpageEnabled: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if unboundImage != testUnbound1021 || blockpageImage != testBlockpage1021 {
+		t.Fatalf("attestation would check %s and %s, want the running 1.0.21 images", unboundImage, blockpageImage)
+	}
+	content, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"  unbound:\n    image: " + testUnbound1021 + "\n", "  blockpage:\n    image: " + testBlockpage1021 + "\n"} {
+		if !strings.Contains(string(content), want) {
+			t.Fatalf("expected %q in the stack definition, got:\n%s", want, content)
+		}
+	}
+	if strings.Contains(string(content), testUnbound1010) || strings.Contains(string(content), testBlockpage1010) {
+		t.Fatalf("stack definition still names an install-day pin:\n%s", content)
+	}
+}
+
 // noopAttestationVerifier lets tests that aren't specifically about the
 // attestation gate itself exercise a real deploy()/restoreDeploy() flow
 // without needing actual cosign infrastructure - stack.RequireAttestation
