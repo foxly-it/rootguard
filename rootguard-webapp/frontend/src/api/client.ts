@@ -772,7 +772,9 @@ export interface UpdateStatus {
 }
 
 export interface BackupServiceUsage {
-  service: "adguard" | "unbound";
+  // Every service of Core's update manager (backupStatusLocked), today
+  // adguard, unbound and blockpage. Kept open so a new one still renders.
+  service: string;
   count: number;
   bytes: number;
   oldest_at?: string;

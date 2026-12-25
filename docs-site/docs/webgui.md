@@ -62,7 +62,7 @@ AdGuard Home erhält keinen öffentlichen Admin-Port. RootGuard führt den offiz
 
 ## Backups
 
-Wiederherstellungspunkte für AdGuard Home und Unbound entstehen automatisch vor jedem Update. Für externe Sicherungen erzeugt diese Seite ein passwortverschlüsseltes age-v1-Vollbackup; derselbe Import-Assistent unterscheidet zwischen einem Vollbackup, einem exportierten Unbound-Konfigurationspaket und einer vorhandenen `unbound.conf`.
+Wiederherstellungspunkte für AdGuard Home und Unbound entstehen automatisch vor jedem Update. Auch die Blockpage bekommt einen; da sie keine Daten speichert, enthält er nur ein kleines Manifest. Für externe Sicherungen erzeugt diese Seite ein passwortverschlüsseltes age-v1-Vollbackup; derselbe Import-Assistent unterscheidet zwischen einem Vollbackup, einem exportierten Unbound-Konfigurationspaket und einer vorhandenen `unbound.conf`.
 
 ![Backups-Seite mit den drei Importwegen](assets/screenshots/backups.png)
 

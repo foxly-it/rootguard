@@ -62,7 +62,7 @@ AdGuard Home receives no public administration port. RootGuard runs the official
 
 ## Backups
 
-Restore points for AdGuard Home and Unbound are created automatically before every update. For external recovery, this page produces a passphrase-encrypted age-v1 full backup; the same import wizard distinguishes between a full backup, an exported Unbound configuration bundle, and an existing `unbound.conf`.
+Restore points for AdGuard Home and Unbound are created automatically before every update. The blockpage gets one too; it keeps no data, so its restore point holds only a small manifest. For external recovery, this page produces a passphrase-encrypted age-v1 full backup; the same import wizard distinguishes between a full backup, an exported Unbound configuration bundle, and an existing `unbound.conf`.
 
 ![Backups page with the three import paths](assets/screenshots/backups.png)
 

@@ -1,7 +1,7 @@
 import { render, screen, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
 import type { ReactNode } from "react";
 import { I18nProvider } from "../i18n/provider";
 import Backups from "./Backups";
@@ -70,6 +70,47 @@ async function renderWithPreview() {
 
   return user;
 }
+
+describe("Backups service cards", () => {
+  afterEach(() => window.localStorage.removeItem("rootguard.locale"));
+
+  // Found 2026-12-25 while retaking the screenshots: Core lists the
+  // Blockpage too (its updates leave a manifest-only restore point), and
+  // the card showed the raw key "stack.backupService.blockpage".
+  it("names every service Core reports, including ones the UI does not know yet", async () => {
+    vi.spyOn(client, "fetchBackupStatus").mockResolvedValue({
+      ...baseBackups,
+      count: 3,
+      managed_bytes: 1536,
+      services: [
+        { service: "blockpage", count: 2, bytes: 1536 },
+        { service: "future", count: 1, bytes: 0 },
+      ],
+    });
+    render(<Backups />, { wrapper });
+
+    expect(await screen.findByText("Blockpage · 2 backups")).toBeInTheDocument();
+    expect(screen.getByText("future · 1 backups")).toBeInTheDocument();
+    expect(screen.queryByText(/stack\.backupService/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["de", "Unbound · 2 Backups", "1,50 KiB"],
+    ["en", "Unbound · 2 backups", "1.50 KiB"],
+  ])("formats sizes in the chosen UI language (%s)", async (locale, label, size) => {
+    window.localStorage.setItem("rootguard.locale", locale);
+    vi.spyOn(client, "fetchBackupStatus").mockResolvedValue({
+      ...baseBackups,
+      count: 2,
+      managed_bytes: 1536,
+      services: [{ service: "unbound", count: 2, bytes: 1536 }],
+    });
+    render(<Backups />, { wrapper });
+
+    expect(await screen.findByText(label)).toBeInTheDocument();
+    expect(screen.getAllByText(size)).toHaveLength(2);
+  });
+});
 
 describe("Backups restore preview port field", () => {
   // Regression test for a v1.0.0 correctness review finding:

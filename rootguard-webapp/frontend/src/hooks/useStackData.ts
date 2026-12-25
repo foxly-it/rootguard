@@ -32,7 +32,7 @@ import { formatBytes } from "../utils/format";
  * presentation layer over this hook's return value.
  */
 export function useStackData() {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const [updates, setUpdates] = useState<UpdateStatus | null>(null);
   const [controlPlane, setControlPlane] = useState<ControlPlaneUpdateStatus | null>(null);
   const [updaterUpdate, setUpdaterUpdate] = useState<UpdaterSelfUpdateStatus | null>(null);
@@ -154,7 +154,7 @@ export function useStackData() {
   }, "stack.cleanupPreviewError"), [attempt]);
 
   const startManualCleanup = useCallback(() => {
-    if (!cleanup?.resources.length || !window.confirm(t("stack.cleanupConfirm", { count: cleanup.resources.length, size: formatBytes(cleanup.estimated_bytes) }))) {
+    if (!cleanup?.resources.length || !window.confirm(t("stack.cleanupConfirm", { count: cleanup.resources.length, size: formatBytes(cleanup.estimated_bytes, locale) }))) {
       return Promise.resolve();
     }
     setRunningCleanup(true);
@@ -162,7 +162,7 @@ export function useStackData() {
       await runManualCleanup();
       await Promise.all([load(), refreshCleanupPreview()]);
     }, "stack.cleanupRunError").finally(() => setRunningCleanup(false));
-  }, [cleanup, t, load, refreshCleanupPreview, attempt]);
+  }, [cleanup, locale, t, load, refreshCleanupPreview, attempt]);
 
   const control = useCallback(async (name: ServiceInfo["name"], action: "start" | "stop" | "restart") => {
     if (action === "stop" && !window.confirm(t("stack.confirmStop", { service: name }))) return;
