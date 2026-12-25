@@ -3,6 +3,23 @@
 All notable changes to RootGuard are documented here, generated from the
 commit history at release time. See [ROADMAP.md](ROADMAP.md) for what's
 still ahead.
+## [1.0.22] - 2026-12-25
+
+### Documentation
+
+- Bring docs and website up to 1.0.21 ([#880](https://github.com/foxly-it/rootguard/pull/880))
+
+### Fixed
+
+- Check Alpine pins on every published architecture ([#874](https://github.com/foxly-it/rootguard/pull/874))
+- Review Unbound glibc/krb5 findings, pin busybox again ([#879](https://github.com/foxly-it/rootguard/pull/879))
+
+### Maintenance
+
+- Bump the npm group ([#875](https://github.com/foxly-it/rootguard/pull/875))
+- Bump the base-images group across 2 directories with 1 update ([#876](https://github.com/foxly-it/rootguard/pull/876))
+- Bump actions/upload-pages-artifact ([#877](https://github.com/foxly-it/rootguard/pull/877))
+
 ## [1.0.21] - 2026-12-19
 
 ### CI
