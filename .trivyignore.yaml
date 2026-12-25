@@ -175,52 +175,10 @@ vulnerabilities:
       http://attestation-proxy:8888, compose uses none - see the comment
       above.
 
-  # Found live, 2026-12-15 (#871), excepted for now on 2026-12-19: busybox
-  # in all three Alpine images. The fixed builds (3.25: 1.38.0-r13, 3.23:
-  # 1.37.0-r34) exist for x86_64 only - Alpine's aarch64 builders have
-  # published nothing since 2026-12-15 - and x86_64 no longer serves the
-  # old builds, so no exact pin installs on both architectures. The busybox
-  # pins are out (see the three Dockerfiles) and the base images' builds
-  # stay, the same on both architectures: 1.38.0-r9 in Core and Updater
-  # (docker:29-cli), 1.37.0-r30 in Blockpage (nginx:1.29-alpine). Short
-  # expiry on purpose: once aarch64 catches up, re-pin and drop these.
-  - id: CVE-2026-124747
-    purls:
-      - "pkg:apk/alpine/busybox@1.38.0-r9"
-      - "pkg:apk/alpine/busybox-binsh@1.38.0-r9"
-      - "pkg:apk/alpine/ssl_client@1.38.0-r9"
-      - "pkg:apk/alpine/busybox@1.37.0-r30"
-      - "pkg:apk/alpine/busybox-binsh@1.37.0-r30"
-      - "pkg:apk/alpine/ssl_client@1.37.0-r30"
-    expired_at: 2027-01-15
-    statement: >-
-      Heap overflow when busybox wget resumes an FTP download. The only wget
-      calls in these images are the healthchecks (compose.release.yaml for
-      Core and Updater, the Blockpage Dockerfile): plain HTTP GETs to
-      127.0.0.1 without -c, so no FTP and no resume.
-  - id: CVE-2026-38754
-    purls:
-      - "pkg:apk/alpine/busybox@1.37.0-r30"
-      - "pkg:apk/alpine/busybox-binsh@1.37.0-r30"
-      - "pkg:apk/alpine/ssl_client@1.37.0-r30"
-    expired_at: 2027-01-15
-    statement: >-
-      Denial of service through crafted input to ash's field splitting
-      (ifsbreakup). The Blockpage's shell only runs nginx's own entrypoint
-      scripts and the healthcheck, on input from the image and its compose
-      environment; nothing from a request reaches it. 1.0.20's r31 lacked
-      this fix too.
-  - id: CVE-2026-140044
-    purls:
-      - "pkg:apk/alpine/busybox@1.37.0-r30"
-      - "pkg:apk/alpine/busybox-binsh@1.37.0-r30"
-      - "pkg:apk/alpine/ssl_client@1.37.0-r30"
-    expired_at: 2027-01-15
-    statement: >-
-      busybox-extras-openrc starting BusyBox httpd with / as its document
-      root. The Blockpage has neither busybox-extras nor OpenRC, nginx
-      serves it. 1.0.20 had the fix (r31); the base's r30 is back until
-      aarch64 serves a newer build.
+  # The three busybox entries from 2026-12-19 (CVE-2026-124747, -38754,
+  # -140044, #873) went on 2026-12-25: Alpine's aarch64 builders caught up
+  # on 2026-12-23, and Core/Updater pin 1.38.0-r13, Blockpage 1.37.0-r34
+  # again, which fix all three.
 
   # Found in review, round 14: Unbound's debian:13-slim-based image
   # wasn't scanned by any CI job at all until this round's own
@@ -612,6 +570,50 @@ vulnerabilities:
       image has only the four client libraries bind9-libs needs (see
       rootguard-unbound/Dockerfile), no krb5-kdc, and nothing in it speaks
       Kerberos.
+
+  # Found live, 2026-12-22 (#878, scheduled scans on main, no code change),
+  # CVE-2026-144715 a day later: three more Unbound findings with no trixie
+  # build to pin to, each checked against the Debian Security Tracker on
+  # 2026-12-25. libc6 and libc-bin stay pinned to 2.41-12+deb13u6 in
+  # rootguard-unbound/Dockerfile (#865).
+  - id: CVE-2026-146838
+    purls:
+      - "pkg:deb/debian/libc-bin@2.41-12%2Bdeb13u6"
+      - "pkg:deb/debian/libc6@2.41-12%2Bdeb13u6"
+    expired_at: 2027-01-31
+    statement: >-
+      Debian <no-dsa>, "Minor issue" - fixed only in forky and sid
+      (GLIBC-SA-2026-0036). MB_CUR_MAX is 1 for the CP1255 charset, so
+      wcrtomb()/wcsrtombs() can overflow a buffer sized by it - only while
+      the process runs in a CP1255 locale, which only yi_US uses. The image
+      has no locales package and sets no LANG or LC_*, so only the built-in
+      C and C.UTF-8 locales exist.
+  - id: CVE-2026-144713
+    purls:
+      - "pkg:deb/debian/libgssapi-krb5-2@1.21.3-5%2Bdeb13u2"
+      - "pkg:deb/debian/libk5crypto3@1.21.3-5%2Bdeb13u2"
+      - "pkg:deb/debian/libkrb5-3@1.21.3-5%2Bdeb13u2"
+      - "pkg:deb/debian/libkrb5support0@1.21.3-5%2Bdeb13u2"
+    expired_at: 2027-01-31
+    statement: >-
+      Unfixed in every Debian release (bug 1157658), fixed upstream in krb5
+      1.22.4. Tickets from a trusted foreign realm can match auth_to_local
+      rules meant for other realms, which needs a krb5.conf with cross-realm
+      trust and a service that maps principals to local accounts. The image
+      has only the four client libraries bind9-libs needs, no krb5.conf, and
+      nothing in it accepts Kerberos tickets - see CVE-2026-137717 above.
+  - id: CVE-2026-144715
+    purls:
+      - "pkg:deb/debian/libgssapi-krb5-2@1.21.3-5%2Bdeb13u2"
+      - "pkg:deb/debian/libk5crypto3@1.21.3-5%2Bdeb13u2"
+      - "pkg:deb/debian/libkrb5-3@1.21.3-5%2Bdeb13u2"
+      - "pkg:deb/debian/libkrb5support0@1.21.3-5%2Bdeb13u2"
+    expired_at: 2027-01-31
+    statement: >-
+      Unfixed in every Debian release. Integer and buffer overflow in
+      kadmind's handling of kadmin set-key requests: kadmind is the admin
+      server (krb5-admin-server), not in the image, which has only the four
+      client libraries - see CVE-2026-137717 above.
 
   # The two OpenSSL QUIC entries (CVE-2026-124709 from #830, CVE-2026-107494
   # from #836) went on 2026-12-05: DSA-6682-1 fixed both in
