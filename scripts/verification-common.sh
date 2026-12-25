@@ -131,9 +131,9 @@ wait_for_login() {
 # used both by install_stack (fresh deploy) and a restore's own polling -
 # identical logic either way.
 wait_for_installed() {
-  local state=""
+  local body="" state=""
   for _ in {1..90}; do
-    # `|| state=""` - found in a v1.0.0 correctness review: both callers
+    # `|| body=""` - found in a v1.0.0 correctness review: both callers
     # run under `set -Eeuo pipefail`, so a single transient curl failure
     # (the WebApp momentarily not accepting connections mid-restart, a
     # dropped connection) aborted this whole script immediately instead
@@ -141,17 +141,38 @@ wait_for_installed() {
     # loop's entire purpose. An empty state falls through both
     # comparisons below to the same sleep-and-retry path a genuine
     # in-progress state already takes.
-    state="$(curl --fail --silent --cookie "${cookie_file}" \
-      "http://127.0.0.1:${web_port}/api/installation" | jq -r .state)" || state=""
+    body="$(curl --fail --silent --cookie "${cookie_file}" \
+      "http://127.0.0.1:${web_port}/api/installation")" || body=""
+    state="$(jq -r '.state // empty' <<<"${body}" 2>/dev/null)" || state=""
     [[ "${state}" == "installed" ]] && return 0
     if [[ "${state}" == "failed" ]]; then
       echo "Installation failed" >&2
+      describe_installation "${body}" >&2
       exit 1
     fi
     sleep 2
   done
   echo "Installation timed out in state ${state}" >&2
+  describe_installation "${body}" >&2
   exit 1
+}
+
+# describe_installation prints why a deploy or restore stopped, from the
+# /api/installation body: Core's diagnostic with the underlying error, and
+# the step that was running or failed. Found 2026-12-25: a backup/restore
+# CI run (#883) failed with nothing but "Installation failed", because the
+# reason only ever lived in that response and nothing printed it.
+describe_installation() {
+  [[ -n "$1" ]] || return 0
+  jq -r '
+    if .diagnostic then
+      "  diagnostic: \(.diagnostic.code) in phase \(.diagnostic.phase): \(.diagnostic.message)",
+      (if .diagnostic.detail then "  detail: \(.diagnostic.detail)" else empty end)
+    elif .error then
+      "  error: \(.error)"
+    else empty end,
+    ((.steps // [])[] | select(.status == "failed" or .status == "running") | "  step \(.id): \(.status) - \(.message)")
+  ' <<<"$1" 2>/dev/null || printf '  %s\n' "$1"
 }
 
 # install_stack marks this run as owning the managed resources *before*
