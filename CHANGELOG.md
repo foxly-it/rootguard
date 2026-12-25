@@ -3,6 +3,17 @@
 All notable changes to RootGuard are documented here, generated from the
 commit history at release time. See [ROADMAP.md](ROADMAP.md) for what's
 still ahead.
+## [1.0.23] - 2026-12-25
+
+### Documentation
+
+- Retake every screenshot on RootGuard 1.0.21 ([#881](https://github.com/foxly-it/rootguard/pull/881))
+
+### Fixed
+
+- Format numbers in the UI language, name blockpage backups ([#882](https://github.com/foxly-it/rootguard/pull/882))
+- Keep updated Unbound and Blockpage images on redeploy ([#883](https://github.com/foxly-it/rootguard/pull/883))
+
 ## [1.0.22] - 2026-12-25
 
 ### Documentation
