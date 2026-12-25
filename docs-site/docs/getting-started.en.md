@@ -73,7 +73,7 @@ http://localhost:8080/login
 
 1. **Sign in** - Use `ROOTGUARD_ADMIN_USER` and `ROOTGUARD_ADMIN_PASSWORD`. The session is protected server-side and expires after twelve hours. "Forgot password?" also provides local recovery with a separate recovery key.
 2. **Choose host address** - Choose an existing LAN IP. `0.0.0.0` binds all host addresses; a specific LAN IP limits exposure more narrowly.
-3. **Run preflight** - RootGuard checks the address, port, Docker Engine, and Compose before changing containers. Occupied DNS ports are detected in two stages, including local resolvers such as systemd-resolved or dnsmasq.
+3. **Run preflight** - RootGuard checks the address, port, Docker Engine, and Compose before changing containers. Occupied DNS ports are detected in two stages, including local resolvers such as systemd-resolved or dnsmasq. A port that RootGuard's own AdGuard Home or blockpage already holds on the same address counts as free, so Setup can run again on a working installation, for example to switch the AdGuard channel.
 4. **Deploy** - Unbound is started and verified, then AdGuard Home is configured internally with Unbound as its only upstream.
 
 ## Router & clients
