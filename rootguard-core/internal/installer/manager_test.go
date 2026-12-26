@@ -554,6 +554,127 @@ func TestPreflightSkipsBlockpagePortCheckWhenDisabled(t *testing.T) {
 	}
 }
 
+// TestPreflightAcceptsPortsTheStackItselfPublishes is the regression test for
+// a second setup run on an installed host, seen on the test VM with 1.0.23:
+// occupiedDockerPort already ignores rootguard-* containers, but the host
+// probe then tried to bind the very port RootGuard's own AdGuard Home or
+// blockpage holds, so the preflight called DNS and port 80 busy - even for an
+// unchanged config or just another AdGuard channel. The fake probe reports
+// every bind as taken, like a host where those containers run, and records
+// which publications it was asked about: a case that must still be probed
+// therefore fails, which is what proves the probe ran.
+func TestPreflightAcceptsPortsTheStackItselfPublishes(t *testing.T) {
+	cases := []struct {
+		name      string
+		ps        string
+		bind      string
+		port      int
+		blockpage bool
+		probed    []string // publications the host probe was asked about
+		failed    string   // code of the failing check; empty means ready
+	}{
+		{
+			name: "unchanged config with the blockpage",
+			ps: "rootguard-adguard|192.168.178.7:53->53/tcp, 192.168.178.7:53->53/udp\n" +
+				"rootguard-blockpage|192.168.178.7:80->8080/tcp\n" +
+				"rootguard-webapp|0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp\n",
+			bind: "192.168.178.7", port: 53, blockpage: true,
+		},
+		{
+			name: "own wildcard publication, specific address requested",
+			ps:   "rootguard-adguard|0.0.0.0:53->53/tcp, [::]:53->53/tcp, 0.0.0.0:53->53/udp, [::]:53->53/udp\n",
+			bind: "192.168.1.2", port: 53,
+		},
+		{
+			name: "own publication on another port",
+			ps:   "rootguard-adguard|192.168.1.2:53->53/tcp\n",
+			bind: "192.168.1.2", port: 5353,
+			probed: []string{"192.168.1.2:5353:1"}, failed: "dns_port_occupied",
+		},
+		{
+			name: "own publication on another address",
+			ps:   "rootguard-adguard|192.168.1.3:53->53/tcp\n",
+			bind: "192.168.1.2", port: 53,
+			probed: []string{"192.168.1.2:53:1"}, failed: "dns_port_occupied",
+		},
+		{
+			name: "wildcard requested while the own publication is specific",
+			ps:   "rootguard-adguard|192.168.1.2:53->53/tcp\n",
+			bind: "0.0.0.0", port: 53,
+			probed: []string{"0.0.0.0:53:1"}, failed: "dns_port_occupied",
+		},
+		{
+			name: "port 80 held by the WebApp, not the blockpage",
+			ps: "rootguard-adguard|192.168.1.2:53->53/tcp\n" +
+				"rootguard-webapp|192.168.1.2:80->8080/tcp\n",
+			bind: "192.168.1.2", port: 53, blockpage: true,
+			probed: []string{"192.168.1.2:80:1"}, failed: "blockpage_port_occupied",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var probed []string
+			manager := NewManager(Options{
+				DataDir:       t.TempDir(),
+				CoreContainer: "rootguard-core",
+				Run: func(_ context.Context, arguments ...string) ([]byte, error) {
+					switch arguments[0] {
+					case "ps":
+						return []byte(tc.ps), nil
+					case "run":
+						for i, argument := range arguments {
+							if argument == "-p" && i+1 < len(arguments) {
+								probed = append(probed, strings.TrimSuffix(arguments[i+1], "/tcp"))
+								break
+							}
+						}
+						return []byte("Bind failed: port is already allocated"), errors.New("exit status 125")
+					}
+					return []byte("ok"), nil
+				},
+			})
+
+			report := manager.Preflight(context.Background(), Config{
+				DNSBindAddress:   tc.bind,
+				DNSPort:          tc.port,
+				BlockpageEnabled: tc.blockpage,
+			})
+			if strings.Join(probed, ",") != strings.Join(tc.probed, ",") {
+				t.Fatalf("host probe ran for %q, want %q", probed, tc.probed)
+			}
+			if tc.failed != "" {
+				if report.Ready {
+					t.Fatalf("expected %s, got a ready preflight: %#v", tc.failed, report.Checks)
+				}
+				for _, check := range report.Checks {
+					if check.Code == tc.failed && !check.OK {
+						return
+					}
+				}
+				t.Fatalf("expected a failed %s check, got %#v", tc.failed, report.Checks)
+			}
+			if !report.Ready {
+				t.Fatalf("expected the stack's own publications to pass, got %#v", report.Checks)
+			}
+			owners := map[string]string{"dns_port_available": adGuardContainer, "blockpage_port_available": blockpageContainer}
+			seen := 0
+			for _, check := range report.Checks {
+				owner, ok := owners[check.ID]
+				if !ok {
+					continue
+				}
+				seen++
+				if check.Code != check.ID || !strings.Contains(check.Detail, owner) {
+					t.Fatalf("expected %s to name %s as the holder, got %#v", check.ID, owner, check)
+				}
+			}
+			if want := map[bool]int{false: 1, true: 2}[tc.blockpage]; seen != want {
+				t.Fatalf("expected %d port checks, got %d: %#v", want, seen, report.Checks)
+			}
+		})
+	}
+}
+
 // TestRunComposeUpRetriesTransientPortBindConflict covers the race a static
 // `docker ps` preflight check cannot rule out: a container that just
 // stopped can hold its published port for a moment after it's gone from

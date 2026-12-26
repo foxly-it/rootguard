@@ -325,7 +325,7 @@ func (m *Manager) Preflight(ctx context.Context, config Config) Preflight {
 	}
 
 	if dockerOK && validNetworkConfig(config) {
-		checks = append(checks, m.checkPortAvailable(ctx, config.DNSBindAddress, config.DNSPort, "dns_port_available", "dns_port_occupied", portCheckMessages{
+		checks = append(checks, m.checkPortAvailable(ctx, config.DNSBindAddress, config.DNSPort, adGuardContainer, "dns_port_available", "dns_port_occupied", portCheckMessages{
 			occupiedMessage:  fmt.Sprintf("DNS port %s:%d is already published.", config.DNSBindAddress, config.DNSPort),
 			occupiedAction:   "Stop or reconfigure the conflicting DNS service, then run the preflight again.",
 			busyMessage:      fmt.Sprintf("DNS port %s:%d is already in use on this host.", config.DNSBindAddress, config.DNSPort),
@@ -342,7 +342,7 @@ func (m *Manager) Preflight(ctx context.Context, config Config) Preflight {
 	// preflight instead of surfacing only after DNS deployment already
 	// succeeded.
 	if dockerOK && validNetworkConfig(config) && config.BlockpageEnabled {
-		checks = append(checks, m.checkPortAvailable(ctx, config.DNSBindAddress, blockpagePort, "blockpage_port_available", "blockpage_port_occupied", portCheckMessages{
+		checks = append(checks, m.checkPortAvailable(ctx, config.DNSBindAddress, blockpagePort, blockpageContainer, "blockpage_port_available", "blockpage_port_occupied", portCheckMessages{
 			occupiedMessage:  fmt.Sprintf("Blockpage port %s:%d is already published.", config.DNSBindAddress, blockpagePort),
 			occupiedAction:   "Stop or reconfigure the conflicting service, or disable the blockpage, then run the preflight again.",
 			busyMessage:      fmt.Sprintf("Blockpage port %s:%d is already in use on this host.", config.DNSBindAddress, blockpagePort),
@@ -382,7 +382,14 @@ type portCheckMessages struct {
 // (inspection failure/Docker-published conflict/host-level conflict/
 // available), differing only in which port they probed and their message
 // wording (see portCheckMessages).
-func (m *Manager) checkPortAvailable(ctx context.Context, bindAddr string, port int, id, occupiedCode string, msg portCheckMessages) Check {
+//
+// managed is the stack container that publishes this port and that a deploy
+// recreates (AdGuard Home for DNS, the blockpage for port 80). When it already
+// holds the requested publication, the host probe is skipped: its bind would
+// only collide with that container, which `compose up` replaces, and without
+// the skip a second run of the setup on an installed host - same address, or
+// just another AdGuard channel - could never pass.
+func (m *Manager) checkPortAvailable(ctx context.Context, bindAddr string, port int, managed, id, occupiedCode string, msg portCheckMessages) Check {
 	output, err := m.run(ctx, "ps", "--format", "{{.Names}}|{{.Ports}}")
 	if err != nil {
 		return Check{
@@ -393,6 +400,10 @@ func (m *Manager) checkPortAvailable(ctx context.Context, bindAddr string, port 
 	}
 	if owner := occupiedDockerPort(string(output), bindAddr, port); owner != "" {
 		return Check{ID: id, Code: occupiedCode, OK: false, Message: msg.occupiedMessage, Detail: owner, Action: msg.occupiedAction}
+	}
+	if managedPortHeld(string(output), managed, bindAddr, port) {
+		return Check{ID: id, Code: id, OK: true, Message: msg.availableMessage,
+			Detail: fmt.Sprintf("%s:%d is published by %s, which the deployment replaces.", bindAddr, port, managed)}
 	}
 	if busy, detail := m.probeHostPortBusy(ctx, bindAddr, port); busy {
 		return Check{ID: id, Code: occupiedCode, OK: false, Message: msg.busyMessage, Detail: detail, Action: msg.busyAction}
@@ -1452,6 +1463,30 @@ func occupiedDockerPort(output, requestedAddress string, requestedPort int) stri
 		}
 	}
 	return ""
+}
+
+// managedPortHeld reports whether container already publishes port on the
+// requested address itself or on 0.0.0.0. Only then can its publication
+// account for the whole conflict a host probe would see: Docker could not
+// have published a wildcard bind next to another IPv4 listener on that port.
+// A container on some other specific address does not count - the requested
+// address could still be taken by something else, so that case keeps going
+// through the probe (and still fails while the container holds an
+// overlapping bind, as before).
+func managedPortHeld(output, container, requestedAddress string, requestedPort int) bool {
+	for _, line := range strings.Split(output, "\n") {
+		parts := strings.SplitN(strings.TrimSpace(line), "|", 2)
+		if len(parts) != 2 || parts[0] != container {
+			continue
+		}
+		for _, match := range publishedPortPattern.FindAllStringSubmatch(parts[1], -1) {
+			port, _ := strconv.Atoi(match[2])
+			if port == requestedPort && (match[1] == requestedAddress || match[1] == "0.0.0.0") {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func (m *Manager) load() {
