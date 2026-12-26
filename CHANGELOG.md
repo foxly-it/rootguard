@@ -3,6 +3,20 @@
 All notable changes to RootGuard are documented here, generated from the
 commit history at release time. See [ROADMAP.md](ROADMAP.md) for what's
 still ahead.
+## [1.0.24] - 2026-12-26
+
+### Documentation
+
+- Retake dashboard and backups screenshots on 1.0.23 ([#886](https://github.com/foxly-it/rootguard/pull/886))
+
+### Fixed
+
+- Let setup run again over the stack's own ports ([#885](https://github.com/foxly-it/rootguard/pull/885))
+
+### Testing
+
+- Print why a deploy failed in the verification scripts ([#884](https://github.com/foxly-it/rootguard/pull/884))
+
 ## [1.0.23] - 2026-12-25
 
 ### Documentation
