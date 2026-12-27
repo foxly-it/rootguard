@@ -3,7 +3,7 @@
 # never ships in the final image.
 # Both builder stages run natively on the build host (#736): the frontend
 # bundle is architecture-independent, the backend is cross-compiled.
-FROM --platform=$BUILDPLATFORM node:22-bookworm@sha256:a9d1a8d55c021ed343f07bf360b214da01a663c00e1ea1ab925e64b296611a31 AS frontend-builder
+FROM --platform=$BUILDPLATFORM node:22-bookworm@sha256:9e8b1147e80ab337b0f2f41bfac690fea276ca07260da6131096cee403152d63 AS frontend-builder
 
 WORKDIR /frontend
 COPY frontend/package.json frontend/package-lock.json ./
@@ -18,7 +18,7 @@ RUN npm run build
 # compromised/re-pushed upstream tag would be pulled with no change to
 # this file. Same reasoning already applied to the runtime stage's own
 # gcr.io/distroless base a few lines down.
-FROM --platform=$BUILDPLATFORM golang:1.26-bookworm@sha256:3b99e9aac875be108f84977411858dff8155b1ee26f154a4c025139f7b3353ff AS backend-builder
+FROM --platform=$BUILDPLATFORM golang:1.26-bookworm@sha256:d82c8c8dab5c865232fec0667bc1d1e7796800739ec1cac0c9ba88dd744adeb0 AS backend-builder
 
 ARG VERSION=dev
 ARG COMMIT=unknown

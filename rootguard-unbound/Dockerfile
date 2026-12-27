@@ -6,7 +6,7 @@ ARG UNBOUND_VERSION="1.25.2"
 ARG UNBOUND_SHA256="0d92275c703d5f5f8baba3dab22117dd8c29b495588a5c229768ed6581566600"
 
 # Literal FROM lines (not an ARG) so Dependabot can bump the digest (#721).
-FROM debian:13-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS builder
+FROM debian:13-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS builder
 
 ARG UNBOUND_VERSION
 ARG UNBOUND_SHA256
@@ -57,7 +57,7 @@ RUN ./configure \
     && /out/usr/sbin/unbound -V | grep -F "Version ${UNBOUND_VERSION}" \
     && rm -f /out/usr/sbin/unbound-anchor /out/usr/share/man/man8/unbound-anchor.8
 
-FROM debian:13-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+FROM debian:13-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 
 ARG UNBOUND_VERSION
 ARG UNBOUND_SHA256
