@@ -97,7 +97,7 @@ RUN apk add --no-cache --upgrade \
         libuuid=2.41.6-r1 \
         libxml2=2.13.9-r2 \
         libxslt=1.1.43-r4 \
-        musl-utils=1.2.5-r24 \
+        musl-utils=1.2.5-r25 \
         nghttp2-libs=1.69.0-r0 \
         pcre2=10.49-r0 \
         ssl_client=1.37.0-r34 \
